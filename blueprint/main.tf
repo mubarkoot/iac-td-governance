@@ -94,6 +94,7 @@ resource "proxmox_virtual_environment_vm" "app" {
   cpu {
     cores = var.app_cores
     type  = "x86-64-v2-AES"
+    flags = [] # explicit: the provider reads back [] for an unset value, which would show as drift
   }
 
   memory {
@@ -152,6 +153,7 @@ resource "proxmox_virtual_environment_vm" "lb" {
   cpu {
     cores = 1
     type  = "x86-64-v2-AES"
+    flags = [] # explicit: the provider reads back [] for an unset value, which would show as drift
   }
 
   memory {
@@ -199,6 +201,7 @@ resource "proxmox_virtual_environment_vm" "db" {
   cpu {
     cores = var.db_cores
     type  = "x86-64-v2-AES"
+    flags = [] # explicit: the provider reads back [] for an unset value, which would show as drift
   }
 
   memory {

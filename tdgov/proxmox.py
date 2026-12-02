@@ -28,11 +28,12 @@ class ProxmoxClient:
         self.timeout = timeout
 
     @classmethod
-    def from_config(cls, cfg) -> "ProxmoxClient":
+    def from_config(cls, cfg, token_env: str | None = None) -> ProxmoxClient:
         pc = cfg.proxmox
-        endpoint, token = os.environ.get(pc.endpoint_env), os.environ.get(pc.token_env)
+        token_env = token_env or pc.token_env
+        endpoint, token = os.environ.get(pc.endpoint_env), os.environ.get(token_env)
         if not endpoint or not token:
-            raise ProxmoxError(f"set {pc.endpoint_env} and {pc.token_env}")
+            raise ProxmoxError(f"set {pc.endpoint_env} and {token_env}")
         return cls(endpoint, token, verify_tls=pc.verify_tls)
 
     def _req(self, method: str, path: str, **kw):
@@ -72,6 +73,10 @@ class ProxmoxClient:
 
     def create_vm(self, node: str, vmid: int, name: str, tags: str = "", memory: int = 512) -> str:
         return self.post(f"/nodes/{node}/qemu", vmid=vmid, name=name, tags=tags, memory=memory)
+
+    def set_acl(self, acl_path: str, users: str, roles: str) -> None:
+        """Grant ``roles`` to ``users`` on ``acl_path`` (PUT /access/acl)."""
+        self._req("PUT", "/access/acl", data={"path": acl_path, "users": users, "roles": roles})
 
     def delete_vm(self, node: str, vmid: int) -> str:
         return self.delete(f"/nodes/{node}/qemu/{vmid}", purge=1)

@@ -109,10 +109,11 @@ For evaluation without immudb, set `ledger.backend: file`. This uses a SHA-256 h
 
 See [`experiments/README.md`](experiments/README.md).
 
-* **Drift injection** (not reported in the paper; provided for follow-up studies): nine scenarios (memory, CPU, tags, database moved to a public bridge, firewall disabled,
-  extra disk, unmanaged VM, guest-level change, control) injected out of band through the Proxmox API at random
-  times relative to the audit schedule. Reports detection rate, detection latency, false-positive rate, audit
-  overhead and recovery.
+* **Drift injection** (reported in the paper): ten scenarios (memory, CPU, tags, database moved to a public bridge,
+  firewall disabled, extra disk, unmanaged VM, guest-level change, VM deleted, control) injected out of band through
+  the Proxmox API at random times relative to the audit schedule, for tdgov and a refresh-only baseline. Reports
+  detection rate, detection latency, false-positive rate, audit overhead and recovery. The run reported in the paper
+  (nested Proxmox VE 9.3.1 lab, see [`deploy/lab/`](deploy/lab/README.md)) is in `results/lab/`.
 * **Scalability**: audit overhead versus blueprint size (10 to 400 resources) without a cloud provider.
 * **Tampering experiment** (reported in the paper, Table 4): six attacks on the desired state (A1–A6) plus a control, against Git with
   protected branches, signed commits, and a pinned head, and three ledger configurations (two ablations). Runs
@@ -121,7 +122,9 @@ See [`experiments/README.md`](experiments/README.md).
 ## Detection scope and limitations
 
 * Drift detection follows Terraform's state model. Changes inside guest operating systems are not visible
-  (scenario S8 documents this blind spot). Resources created outside Terraform are covered by the
+  (scenario S8 documents this blind spot). Attributes that the provider does not read back are invisible too:
+  bpg/proxmox ignores disks that the configuration does not declare, so an extra disk attached out of band
+  (scenario S6) is not detected by tdgov or by a refresh-only plan. Resources created outside Terraform are covered by the
   unmanaged-VM scan only within the blueprint's tag or VM ID range.
 * Prevention depends on access control. With `deploy/proxmox-rbac.sh` applied, only the pipeline identity
   can modify governed resources. Without it, the framework detects out-of-band changes but cannot prevent them.

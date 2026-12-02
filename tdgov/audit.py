@@ -49,6 +49,7 @@ class AuditResult:
     baseline_version: int | None = None
     baseline_digest: str | None = None
     drift: list[dict] = field(default_factory=list)
+    suppressed_drift: list[dict] = field(default_factory=list)   # provider read-back noise (null vs empty)
     divergence: list[dict] = field(default_factory=list)
     unmanaged: list[dict] = field(default_factory=list)
     integrity: list[dict] = field(default_factory=list)
@@ -119,11 +120,12 @@ def run_audit(cfg, gov: Governance, notifier=None, proxmox: ProxmoxClient | None
 
         refresh = tf.plan(refresh_only=True)
         res.drift = refresh.drift
+        res.suppressed_drift = getattr(refresh, "suppressed_drift", [])
         normal = tf.plan()
         res.divergence = normal.changes
 
         if cfg.scan_unmanaged:
-            client = proxmox or ProxmoxClient.from_config(cfg)
+            client = proxmox or ProxmoxClient.from_config(cfg, token_env=cfg.proxmox.audit_token_env)
             state = tf.show_json()
             rng = tuple(cfg.unmanaged_vmid_range) if cfg.unmanaged_vmid_range else None
             res.unmanaged = find_unmanaged(client.list_vms(), managed_vm_ids(state),

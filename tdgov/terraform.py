@@ -9,6 +9,14 @@ Drift detection relies on Terraform's machine-readable UI (``-json``):
   configuration and the state diverge.
 
 ``-detailed-exitcode`` returns 0 (no changes), 1 (error) or 2 (changes).
+
+Providers sometimes read back an unset attribute as an empty value (``null`` in
+state, ``[]`` after refresh). Terraform reports that as a ``resource_drift``
+although nothing changed. Refresh-only plans are therefore re-read with
+``terraform show -json`` and compared attribute by attribute, treating ``null``,
+``[]``, ``{}`` and ``""`` as equal (:func:`changed_paths`). Drift entries
+without a real difference are moved to ``PlanResult.suppressed_drift`` and
+reported, never silently dropped.
 """
 
 from __future__ import annotations
@@ -34,6 +42,7 @@ class PlanResult:
     changes: list[dict] = field(default_factory=list)
     diagnostics: list[dict] = field(default_factory=list)
     summary: dict = field(default_factory=dict)
+    suppressed_drift: list[dict] = field(default_factory=list)
 
     @property
     def has_changes(self) -> bool:
@@ -68,6 +77,57 @@ def parse_json_stream(stdout: str) -> PlanResult:
             res.diagnostics.append({"severity": d.get("severity"), "summary": d.get("summary"),
                                     "detail": d.get("detail")})
     return res
+
+
+
+
+
+def _normalize(value):
+    """Map semantically empty values (null, "", [], {}) to None, recursively."""
+    if isinstance(value, dict):
+        value = {k: _normalize(v) for k, v in value.items()}
+        value = {k: v for k, v in value.items() if v is not None}
+        return value or None
+    if isinstance(value, list):
+        value = [_normalize(v) for v in value]
+        return value or None
+    if value == "":
+        return None
+    return value
+
+
+def changed_paths(before, after, prefix: str = "") -> list[str]:
+    """Attribute paths whose values differ after normalisation (see module docstring)."""
+    b, a = _normalize(before), _normalize(after)
+    if b == a:
+        return []
+    if isinstance(b, dict) and isinstance(a, dict):
+        out: list[str] = []
+        for k in sorted(set(b) | set(a)):
+            out += changed_paths(b.get(k), a.get(k), f"{prefix}.{k}" if prefix else k)
+        return out
+    if isinstance(b, list) and isinstance(a, list) and len(b) == len(a):
+        out = []
+        for i, (x, y) in enumerate(zip(b, a)):
+            out += changed_paths(x, y, f"{prefix}[{i}]")
+        return out
+    return [prefix or "(resource)"]
+
+
+def refine_drift(drift: list[dict], plan_json: dict) -> tuple[list[dict], list[dict]]:
+    """Split stream-reported drift into (real, suppressed) using the saved plan's before/after."""
+    detail = {}
+    for rd in plan_json.get("resource_drift", []) or []:
+        ch = rd.get("change") or {}
+        detail[rd.get("address")] = changed_paths(ch.get("before"), ch.get("after"))
+    real, suppressed = [], []
+    for d in drift:
+        paths = detail.get(d.get("address"))
+        if paths is None or paths:            # unknown detail: keep (fail safe)
+            real.append({**d, "attributes": (paths or [])[:20]})
+        else:
+            suppressed.append(d)
+    return real, suppressed
 
 
 class Terraform:
@@ -115,9 +175,16 @@ class Terraform:
         if var_file:
             args.append(f"-var-file={var_file}")
         args.extend(extra)
+        if refresh_only and not out:
+            out = ".tdgov-refresh.tfplan"
+            args.append(f"-out={out}")
         proc = self.run(*args, ok_codes=(0, 2))
         res = parse_json_stream(proc.stdout)
         res.exit_code = proc.returncode
+        if refresh_only and res.drift:
+            res.drift, res.suppressed_drift = refine_drift(res.drift, self.show_json(out))
+            if not res.drift and not res.changes:
+                res.exit_code = 0
         return res
 
     def show_json(self, planfile: str | None = None) -> dict:

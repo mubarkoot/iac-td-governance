@@ -58,7 +58,8 @@ secrets:
 # Unmanaged-resource scan (extends detection beyond Terraform state).
 proxmox:
   endpoint_env: PROXMOX_VE_ENDPOINT
-  token_env: PROXMOX_VE_API_TOKEN
+  token_env: PROXMOX_VE_API_TOKEN               # pipeline identity (tdgov-pipeline@pve)
+  audit_token_env: TDGOV_AUDITOR_API_TOKEN       # read-only identity for the unmanaged-VM scan (tdgov-auditor@pve)
   verify_tls: true
   ignore_tag: tdgov-ignore
 scan_unmanaged: true

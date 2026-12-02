@@ -153,3 +153,25 @@ def test_secrets_redacted_from_errors(cfg, gov, blueprint_dir, monkeypatch):
     res = run_audit(cfg, gov, terraform_cls=Boom)
     assert res.status == "error" and "s3cret-value" not in res.error and "***" in res.error
     assert "s3cret-value" not in json.dumps(gov.events("audit"))
+
+
+def test_changed_paths_ignores_empty_readback():
+    from tdgov.terraform import changed_paths
+    before = {"cpu": [{"cores": 2, "flags": None}], "tags": ["a"], "description": ""}
+    after = {"cpu": [{"cores": 2, "flags": []}], "tags": ["a"], "description": None}
+    assert changed_paths(before, after) == []
+    after2 = {"cpu": [{"cores": 4, "flags": []}], "tags": ["a"], "description": None}
+    assert changed_paths(before, after2) == ["cpu[0].cores"]
+
+
+def test_refine_drift_splits_noise_from_real_change():
+    from tdgov.terraform import refine_drift
+    drift = [{"address": "vm.a", "action": "update"}, {"address": "vm.b", "action": "update"},
+             {"address": "vm.c", "action": "delete"}]
+    plan = {"resource_drift": [
+        {"address": "vm.a", "change": {"before": {"flags": None}, "after": {"flags": []}}},
+        {"address": "vm.b", "change": {"before": {"memory": 2048}, "after": {"memory": 3072}}},
+    ]}
+    real, suppressed = refine_drift(drift, plan)
+    assert [d["address"] for d in suppressed] == ["vm.a"]
+    assert [(d["address"], d["attributes"]) for d in real] == [("vm.b", ["memory"]), ("vm.c", [])]

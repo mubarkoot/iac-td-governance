@@ -5,7 +5,7 @@
 Addresses the evaluation gap noted in Section 6.3 of the paper: it measures, rather than asks experts about,
 whether and how quickly out-of-band changes are detected.
 
-**Prerequisites:** a dedicated lab Proxmox cluster; the reference blueprint approved and deployed (`tdgov deploy`);
+**Prerequisites:** a dedicated lab Proxmox node (a single nested node is enough; see `deploy/lab/README.md`); the reference blueprint approved and deployed (`tdgov deploy`);
 a Proxmox token that can modify the blueprint's VMs (the injector deliberately bypasses the pipeline);
 `scan_unmanaged: true` with `unmanaged_vmid_range` covering VM ID 9150.
 
@@ -68,6 +68,22 @@ reproducible and falsifiable, and the ablations L1/L2 show what each mechanism c
 Run the drift-injection experiment twice, once with `--treatment tdgov` and once with `--treatment refresh-only`
 (a scheduled `terraform plan -refresh-only` of the Git working copy). `analyze.py` then reports detection rate
 with 95% Wilson intervals per treatment and drift class.
+
+## Reported run
+
+`results/lab/` holds the run reported in the paper: both treatments, 10 scenarios × 5 repetitions, interval 120 s,
+at most 3 audits, seed 42, on the nested lab described in `results/lab/ENVIRONMENT.md`.
+
+| | tdgov | refresh-only |
+|---|---|---|
+| Detectable scenarios detected | 35/40 (87.5%) | 30/40 (75.0%) |
+| False positives (C0, S8) | 0/10 | 0/10 |
+| Unmanaged VM (S7) | 5/5 | 0/5 |
+| Extra disk (S6, provider blind spot) | 0/5 | 0/5 |
+| Recovered | 50/50 | 50/50 |
+
+Audit duration is not comparable between the treatments: the refresh-only baseline runs `init` in a fresh
+working copy on every audit, while tdgov reuses its working directory.
 
 ## Reporting
 

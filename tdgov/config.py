@@ -77,6 +77,11 @@ class SecretsConfig:
 class ProxmoxConfig:
     endpoint_env: str = "PROXMOX_VE_ENDPOINT"
     token_env: str = "PROXMOX_VE_API_TOKEN"
+    # Read-only identity for the audit's API scan for unmanaged VMs (DR6). The
+    # Terraform refresh keeps token_env: Proxmox VE shows cloud-init snippets only to
+    # holders of Datastore.Allocate, which a read-only identity must not have.
+    # When unset, the scan uses token_env.
+    audit_token_env: str | None = None
     verify_tls: bool = True
     ignore_tag: str = "tdgov-ignore"
 

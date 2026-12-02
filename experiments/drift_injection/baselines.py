@@ -36,7 +36,9 @@ def refresh_only_audit(cfg, terraform_cls=Terraform) -> AuditResult:
         secrets = secrets_mod.resolve(cfg)
         tf = terraform_cls(wd, cfg.terraform_bin, env=secrets_mod.as_tf_env(secrets))
         tf.init(backend_config={k: str(cfg.resolve(v)) if k == "path" else v for k, v in cfg.backend_config.items()})
-        res.drift = tf.plan(refresh_only=True).drift
+        plan = tf.plan(refresh_only=True)
+        res.drift = plan.drift
+        res.suppressed_drift = getattr(plan, "suppressed_drift", [])
         res.status = "drift" if res.drift else "compliant"
         res.classification = "unexpected" if res.drift else "none"
     except TerraformError as exc:

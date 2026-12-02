@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import random
 import time
 from pathlib import Path
@@ -46,7 +47,7 @@ from tdgov.pipeline import deploy
 from tdgov.proxmox import ProxmoxClient
 
 from .baselines import refresh_only_audit
-from .inject import inject
+from .inject import inject, resolve_vm
 
 FIELDS = ["treatment", "rep", "scenario", "drift_class", "kind", "expected", "outcome", "detected", "false_positive",
           "latency_s", "audits_until_detection", "audit_duration_s", "audit_cpu_s", "audit_max_rss_kb",
@@ -83,14 +84,16 @@ def wait_until(ts: float) -> None:
 
 def make_auditor(treatment: str, cfg, gov, client):
     if treatment == "tdgov":
-        return lambda: run_audit(cfg, gov, proxmox=client)
+        # The audit builds its own (read-only, audit_token_env) client; the injector's
+        # client belongs to the out-of-band actor and is deliberately not reused.
+        return lambda: run_audit(cfg, gov)
     if treatment == "refresh-only":
         return lambda: refresh_only_audit(cfg)
     raise ValueError(f"unknown treatment: {treatment}")
 
 
 def run_trial(rep: int, sc: dict, cfg, gov, client, node: str, interval: float, max_audits: int,
-              treatment: str = "tdgov") -> dict:
+              treatment: str = "tdgov", pipeline_acl=None) -> dict:
     audit = make_auditor(treatment, cfg, gov, client)
     row = {f: "" for f in FIELDS}
     row.update(treatment=treatment, rep=rep, scenario=sc["id"], drift_class=sc.get("drift_class", ""),
@@ -108,8 +111,17 @@ def run_trial(rep: int, sc: dict, cfg, gov, client, node: str, interval: float, 
     wait_until(schedule_start + offset)
     undo = None
     try:
-        undo = inject(client, sc, node,
-                      redeploy=lambda: deploy(cfg, gov, actor="experiment-restore", auto_approve=True))
+        def redeploy(vmid=None):
+            # Proxmox drops per-VM ACL entries when a VM is destroyed; an administrator
+            # must restore the pipeline's grant before the approved baseline can be
+            # redeployed (see deploy/proxmox-rbac.sh).
+            if vmid is not None and pipeline_acl:
+                user, role = pipeline_acl
+                client.set_acl(f"/vms/{vmid}", users=user, roles=role)
+            deploy(cfg, gov, actor="experiment-restore", auto_approve=True)
+
+        target_vmid = resolve_vm(client, sc["target"])["vmid"] if sc["kind"] == "delete_vm" else None
+        undo = inject(client, sc, node, redeploy=lambda: redeploy(target_vmid))
         t_inject = time.time()
         detected, res, n = False, None, 0
         for n in range(1, max_audits + 1):
@@ -160,12 +172,18 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--treatment", choices=["tdgov", "refresh-only"], default="tdgov")
     ap.add_argument("--out", default="results/drift_injection.csv")
+    ap.add_argument("--injector-token-env", default="TDGOV_INJECTOR_API_TOKEN",
+                    help="env var with the out-of-band operator's API token (falls back to the config token)")
+    ap.add_argument("--pipeline-acl", default="tdgov-pipeline@pve:TDGovPipeline",
+                    help="USER:ROLE re-granted on a deleted VM before redeploying ('' to skip)")
     args = ap.parse_args()
 
     random.seed(args.seed)
     cfg = load_config(args.config)
     gov = Governance(open_ledger(cfg), cfg)
-    client = ProxmoxClient.from_config(cfg)
+    injector_env = args.injector_token_env if os.environ.get(args.injector_token_env) else None
+    client = ProxmoxClient.from_config(cfg, token_env=injector_env)
+    pipeline_acl = tuple(args.pipeline_acl.split(":", 1)) if args.pipeline_acl else None
     scenarios = yaml.safe_load(Path(args.scenarios).read_text())["scenarios"]
     if args.only:
         scenarios = [s for s in scenarios if s["id"] in args.only]
@@ -184,7 +202,7 @@ def main() -> None:
                 print(f"[rep {rep}] {sc['id']} ...", flush=True)
                 try:
                     row = run_trial(rep, sc, cfg, gov, client, args.node, args.interval, args.max_audits,
-                                    args.treatment)
+                                    args.treatment, pipeline_acl)
                 except Exception as exc:
                     row = {f: "" for f in FIELDS}
                     row.update(treatment=args.treatment, rep=rep, scenario=sc["id"],
