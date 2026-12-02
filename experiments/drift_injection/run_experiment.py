@@ -12,6 +12,14 @@ For every repetition and scenario (in randomized order):
 Outputs one CSV row per trial with detection outcome, detection latency,
 audit duration, CPU time and ledger growth. Analyze with analyze.py.
 
+Treatments (``--treatment``), run as separate passes on the same lab:
+
+* ``tdgov`` (T3): the full framework audit (integrity checks, refresh-only
+  plan, plan against the approved baseline, unmanaged-resource scan);
+* ``refresh-only`` (T1): common practice, a scheduled
+  ``terraform plan -refresh-only`` of the version-controlled working copy,
+  without ledger, approvals or unmanaged-resource scan (baselines.py).
+
 Usage:
     python -m experiments.drift_injection.run_experiment \
         --config tdgov.yaml --reps 5 --interval 120 --out results/drift.csv
@@ -34,11 +42,13 @@ from tdgov.audit import run_audit
 from tdgov.config import load_config
 from tdgov.governance import Governance
 from tdgov.ledger import open_ledger
+from tdgov.pipeline import deploy
 from tdgov.proxmox import ProxmoxClient
 
+from .baselines import refresh_only_audit
 from .inject import inject
 
-FIELDS = ["rep", "scenario", "kind", "expected", "outcome", "detected", "false_positive",
+FIELDS = ["treatment", "rep", "scenario", "drift_class", "kind", "expected", "outcome", "detected", "false_positive",
           "latency_s", "audits_until_detection", "audit_duration_s", "audit_cpu_s", "audit_max_rss_kb",
           "finding_types", "recovered", "ledger_entries_before", "ledger_entries_after", "error"]
 
@@ -71,13 +81,24 @@ def wait_until(ts: float) -> None:
         time.sleep(delay)
 
 
-def run_trial(rep: int, sc: dict, cfg, gov, client, node: str, interval: float, max_audits: int) -> dict:
+def make_auditor(treatment: str, cfg, gov, client):
+    if treatment == "tdgov":
+        return lambda: run_audit(cfg, gov, proxmox=client)
+    if treatment == "refresh-only":
+        return lambda: refresh_only_audit(cfg)
+    raise ValueError(f"unknown treatment: {treatment}")
+
+
+def run_trial(rep: int, sc: dict, cfg, gov, client, node: str, interval: float, max_audits: int,
+              treatment: str = "tdgov") -> dict:
+    audit = make_auditor(treatment, cfg, gov, client)
     row = {f: "" for f in FIELDS}
-    row.update(rep=rep, scenario=sc["id"], kind=sc["kind"], expected=sc["expected"])
+    row.update(treatment=treatment, rep=rep, scenario=sc["id"], drift_class=sc.get("drift_class", ""),
+               kind=sc["kind"], expected=sc["expected"])
     stats = gov.ledger.stats()
     row["ledger_entries_before"] = stats.get("entries", stats.get("tx_id", ""))
 
-    pre = run_audit(cfg, gov, proxmox=client)
+    pre = audit()
     if pre.status != "compliant":
         row.update(outcome="skipped-precondition", error=pre.error or f"pre-audit found {pre.findings} findings")
         return row
@@ -87,12 +108,13 @@ def run_trial(rep: int, sc: dict, cfg, gov, client, node: str, interval: float, 
     wait_until(schedule_start + offset)
     undo = None
     try:
-        undo = inject(client, sc, node)
+        undo = inject(client, sc, node,
+                      redeploy=lambda: deploy(cfg, gov, actor="experiment-restore", auto_approve=True))
         t_inject = time.time()
         detected, res, n = False, None, 0
         for n in range(1, max_audits + 1):
             wait_until(schedule_start + n * interval)
-            res = run_audit(cfg, gov, proxmox=client)
+            res = audit()
             if res.status == "error":
                 row["error"] = res.error
                 break
@@ -119,7 +141,7 @@ def run_trial(rep: int, sc: dict, cfg, gov, client, node: str, interval: float, 
         if undo:
             undo()
             time.sleep(5)
-        post = run_audit(cfg, gov, proxmox=client)
+        post = audit()
         row["recovered"] = post.status == "compliant"
         stats = gov.ledger.stats()
         row["ledger_entries_after"] = stats.get("entries", stats.get("tx_id", ""))
@@ -136,6 +158,7 @@ def main() -> None:
     ap.add_argument("--max-audits", type=int, default=3)
     ap.add_argument("--node", required=True, help="Proxmox node name")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--treatment", choices=["tdgov", "refresh-only"], default="tdgov")
     ap.add_argument("--out", default="results/drift_injection.csv")
     args = ap.parse_args()
 
@@ -160,10 +183,12 @@ def main() -> None:
             for sc in order:
                 print(f"[rep {rep}] {sc['id']} ...", flush=True)
                 try:
-                    row = run_trial(rep, sc, cfg, gov, client, args.node, args.interval, args.max_audits)
+                    row = run_trial(rep, sc, cfg, gov, client, args.node, args.interval, args.max_audits,
+                                    args.treatment)
                 except Exception as exc:
                     row = {f: "" for f in FIELDS}
-                    row.update(rep=rep, scenario=sc["id"], kind=sc["kind"], expected=sc["expected"],
+                    row.update(treatment=args.treatment, rep=rep, scenario=sc["id"],
+                               drift_class=sc.get("drift_class", ""), kind=sc["kind"], expected=sc["expected"],
                                outcome="error", error=str(exc))
                 w.writerow(row)
                 fh.flush()

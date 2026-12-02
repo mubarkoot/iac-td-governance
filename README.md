@@ -2,12 +2,19 @@
 
 Reference implementation and replication package for the article
 
-> Mubarkoot, M., Mellaoui, W., Altmann, J., & Egger, B. *Toward Sustainable Software Engineering: A Framework for Resilient Infrastructure Delivery and Technical Debt Prevention.* (under review)
+> Mubarkoot, M., Mellaoui, W., Altmann, J., & Egger, B. *Governing Infrastructure Drift as Technical Debt: A Tamper-Evident, Compliance-by-Design Approach and Its Empirical Evaluation.* (under review)
 
-The framework treats an approved Infrastructure as Code (IaC) blueprint as a governed, tamper-evident baseline.
-Blueprints are validated against policy-as-code rules, stored in an immutable ledger, changed only through
-multi-stakeholder approval, deployed through a unidirectional pipeline, and audited periodically so that
-configuration drift is detected and reported before it accumulates as technical debt.
+Configuration drift is a form of infrastructure technical debt: an undocumented deviation of the deployed
+infrastructure from its approved specification is expedient when made and raises the cost of every later change.
+Drift detectors compare the deployed state with a recorded *desired state* and assume that this desired state is
+trustworthy. tdgov treats the approved Infrastructure as Code (IaC) baseline as a governed, tamper-evident
+artifact. Blueprints are validated against policy-as-code rules, stored in a verifiable ledger, changed only
+through signed multi-stakeholder approval, and deployed through a unidirectional pipeline. Audits then verify
+**both** questions on every run:
+
+1. *Is the desired state the one that was approved?* This covers the ledger, the chain of approved baselines,
+   approval signatures, and the IaC state digest recorded after the last approved deployment.
+2. *Does the deployed infrastructure match it?* This covers refresh-only plan, plan, and the unmanaged-resource scan.
 
 ```
   stakeholders ──(1) design──► blueprint/ ──(2) validate──► policies/ (OPA/conftest)
@@ -30,6 +37,17 @@ configuration drift is detected and reported before it accumulates as technical 
 | 7. Deployment pipeline | DR4, DR6 restrict out-of-band changes | `tdgov deploy` (ledger copy only) + `deploy/proxmox-rbac.sh` |
 | Break-glass procedure (Section 3) | DR6 | `tdgov breakglass open/close` |
 | Secrets management rule (Section 3) | – | `tdgov/secrets.py` (env or Vault), policy TDGOV-007/008 |
+| Desired-state integrity (Section 3.1, D5) | DR7 verify baseline and state before use | `tdgov/integrity.py`: ledger trusted state, baseline chain, Ed25519 approval signatures, state binding; `tdgov integrity`, `tdgov keygen` |
+
+## Drift taxonomy (Section 3.1) and where each class is handled
+
+| Class | Example | Mechanism | Evaluated in |
+|---|---|---|---|
+| D1 attribute drift | VM resized, NIC moved to public bridge, firewall off | refresh-only plan | Exp. 1 (S1–S6) |
+| D2 resource deletion | VM deleted out of band | refresh-only plan / plan | Exp. 1 (S9) |
+| D3 unmanaged resource | VM created in the blueprint's ID range | Proxmox API scan | Exp. 1 (S7) |
+| D4 in-guest drift | PostgreSQL port changed inside the guest | not covered (documented blind spot) | Exp. 1 (S8) |
+| D5 baseline tampering | history rewrite, rollback, state edit, forged approval, replay | `tdgov/integrity.py` | Exp. 2 (A1–A6) |
 
 Policy rules (`policies/main.rego`):
 
@@ -96,6 +114,9 @@ See [`experiments/README.md`](experiments/README.md).
   times relative to the audit schedule. Reports detection rate, detection latency, false-positive rate, audit
   overhead and recovery.
 * **Scalability**: audit overhead versus blueprint size (10 to 400 resources) without a cloud provider.
+* **Tampering (Experiment 2)**: six attacks on the desired state (A1–A6) plus a control, against Git with
+  protected branches, signed commits, and a pinned head, and three ledger configurations (two ablations). Runs
+  locally with no cloud provider. Results of the run reported in the paper are in `results/paper/`.
 
 ## Detection scope and limitations
 
@@ -104,8 +125,11 @@ See [`experiments/README.md`](experiments/README.md).
   unmanaged-VM scan only within the blueprint's tag or VM ID range.
 * Prevention depends on access control. With `deploy/proxmox-rbac.sh` applied, only the pipeline identity
   can modify governed resources. Without it, the framework detects out-of-band changes but cannot prevent them.
-* Approver identities come from configuration. Production use should bind them to an identity provider or
-  signed commits (see `docs/ARCHITECTURE.md`).
+* Approvals can be signed (`approval.require_signatures: true`, keys from `tdgov keygen`). Without signatures,
+  an actor with ledger write access could record approvals on behalf of others. Experiment 2 quantifies this
+  with ablation L1.
+* The trusted ledger state is kept by the auditor. Run the auditor under an identity separate from ledger
+  administrators, and back up its state directory. Otherwise a full rewrite of the ledger is not detectable.
 * Secrets are injected at deployment time, but the rendered cloud-init snippet for the database is stored on the
   Proxmox snippets datastore and the value is recorded in Terraform state. Restrict access to both and encrypt
   the state backend.

@@ -8,14 +8,20 @@
 #           none       -> nothing should be reported (control / known blind spot)
 #
 # Targets are VM names created by the blueprint (tdgov-app1, tdgov-db, ...).
+#
+# drift_class follows the taxonomy in Section 3.1 of the paper:
+#   D1 attribute drift   D2 resource deletion   D3 unmanaged resource
+#   D4 in-guest drift    (D5, baseline tampering, is Experiment 2: experiments/tampering)
 
 scenarios:
   - id: C0-control
+    drift_class: none
     description: No injection; measures false positives.
     kind: control
     expected: none
 
   - id: S1-memory-resize
+    drift_class: D1
     description: Application server memory increased in the Proxmox UI.
     kind: config
     target: tdgov-app1
@@ -24,6 +30,7 @@ scenarios:
     expected: drift
 
   - id: S2-cpu-change
+    drift_class: D1
     description: CPU cores changed on an application server.
     kind: config
     target: tdgov-app2
@@ -32,6 +39,7 @@ scenarios:
     expected: drift
 
   - id: S3-tag-removed
+    drift_class: D1
     description: Ownership tag removed from the load balancer.
     kind: config
     target: tdgov-lb
@@ -40,6 +48,7 @@ scenarios:
     expected: drift
 
   - id: S4-db-exposed
+    drift_class: D1
     description: Database NIC moved from the private to the public bridge (security-critical).
     kind: nic
     target: tdgov-db
@@ -48,6 +57,7 @@ scenarios:
     expected: drift
 
   - id: S5-firewall-disabled
+    drift_class: D1
     description: Firewall disabled on the load balancer NIC.
     kind: nic
     target: tdgov-lb
@@ -56,6 +66,7 @@ scenarios:
     expected: drift
 
   - id: S6-extra-disk
+    drift_class: D1
     description: Additional disk attached to the database VM.
     kind: add_disk
     target: tdgov-db
@@ -64,12 +75,14 @@ scenarios:
     expected: drift
 
   - id: S7-unmanaged-vm
+    drift_class: D3
     description: VM created inside the blueprint's ID range outside Terraform.
     kind: unmanaged_vm
     params: {vmid: 9150, name: shadow-vm, tags: "blueprint-reference-web-stack"}
     expected: unmanaged
 
   - id: S8-guest-config-change
+    drift_class: D4
     description: PostgreSQL port changed inside the guest OS (outside Terraform's state model).
     kind: guest_exec
     target: tdgov-db
@@ -77,3 +90,11 @@ scenarios:
       apply: ["/bin/sh", "-c", "sed -i.tdgov 's/^port = .*/port = 5432/' /etc/postgresql/16/main/postgresql.conf"]
       revert: ["/bin/sh", "-c", "mv /etc/postgresql/16/main/postgresql.conf.tdgov /etc/postgresql/16/main/postgresql.conf"]
     expected: none   # known blind spot; reported as "not detected" by design
+
+  - id: S9-vm-deleted
+    drift_class: D2
+    description: Load-balancer VM deleted out of band; reverted by redeploying the approved baseline.
+    kind: delete_vm
+    target: tdgov-lb
+    target_address: proxmox_virtual_environment_vm.lb
+    expected: drift

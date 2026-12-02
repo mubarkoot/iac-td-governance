@@ -25,6 +25,7 @@ from . import canonical
 from . import secrets as secrets_mod
 from .audit import _copy_tfvars, prepare_workdir
 from .governance import Governance, GovernanceError
+from .integrity import check_integrity, state_digest
 from .policy import evaluate_plan
 from .terraform import Terraform, TerraformError
 
@@ -113,6 +114,12 @@ def deploy(cfg, gov: Governance, actor: str, auto_approve: bool = False, notifie
     tf = Terraform(wd, cfg.terraform_bin, env=secrets_mod.as_tf_env(secrets))
     report = ValidationReport()
     tf.init(backend_config=_backend(cfg))
+    problems = check_integrity(gov, tf.state_pull())
+    if problems:
+        gov.record_event("deploy-blocked", {"actor": actor, "digest": baseline["digest"],
+                                            "integrity": [p.to_dict() for p in problems]})
+        raise GovernanceError("desired-state integrity check failed; refusing to deploy:\n  "
+                              + "\n  ".join(f"[{p.check}] {p.detail}" for p in problems))
     planfile = _plan_and_check(cfg, tf, report)
     try:
         if report.policy_failures:
@@ -120,6 +127,8 @@ def deploy(cfg, gov: Governance, actor: str, auto_approve: bool = False, notifie
                                                 "policy_failures": report.policy_failures})
             raise GovernanceError("policy check failed on the deployment plan:\n  " + "\n  ".join(report.policy_failures))
         if not report.planned_changes:
+            if gov.recorded_state() is None:  # bootstrap state binding for existing deployments
+                gov.record_state(state_digest(tf.state_pull()), baseline["version"], actor)
             gov.record_event("deploy-noop", {"actor": actor, "digest": baseline["digest"], "version": baseline["version"]})
             return {"status": "no-changes", "baseline": baseline}
         if not auto_approve:
@@ -127,6 +136,7 @@ def deploy(cfg, gov: Governance, actor: str, auto_approve: bool = False, notifie
             if input("Apply these changes? Type 'yes': ").strip() != "yes":
                 return {"status": "cancelled", "baseline": baseline}
         tf.apply(planfile)
+        gov.record_state(state_digest(tf.state_pull()), baseline["version"], actor)
     except TerraformError as exc:
         gov.record_event("deploy-failed", {"actor": actor, "digest": baseline["digest"],
                                            "error": secrets_mod.redact(exc.stderr, secrets)})

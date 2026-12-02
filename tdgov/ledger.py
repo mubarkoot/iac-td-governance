@@ -6,9 +6,14 @@ Two backends share one interface:
   immudb's cryptographic inclusion and consistency proofs against a locally
   persisted trusted state, so a client detects if the server rewrites
   history.
-* ``FileLedger`` (offline use, tests, CI): an append-only JSON-lines file in
-  which each entry is chained to its predecessor by SHA-256. ``verify()``
-  recomputes the chain and detects any modification, deletion or reordering.
+* ``FileLedger`` (offline use, tests, CI, experiments): an append-only
+  JSON-lines file in which each entry is chained to its predecessor by
+  SHA-256. ``verify()`` recomputes the chain and detects any modification,
+  deletion or reordering. With ``trusted_state`` set, the verifier also keeps
+  the last verified (sequence number, head hash) outside the ledger, in the
+  same way as immudb clients keep a trusted state. This makes a *complete*
+  rewrite of the chain detectable (the attacker recomputes every hash), as well
+  as truncation and rollback to an earlier, internally consistent ledger.
 
 Records are never updated in place; writing an existing key appends a new
 version, and ``history(key)`` returns all versions.
@@ -80,10 +85,37 @@ class Ledger(ABC):
 class FileLedger(Ledger):
     GENESIS = "0" * 64
 
-    def __init__(self, path: str | Path):
+    def __init__(self, path: str | Path, trusted_state: str | Path | None = None):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.touch(exist_ok=True)
+        self.trusted_state = Path(trusted_state) if trusted_state else None
+
+    # ---------------------------------------------------------- trusted state
+    def _load_trusted(self) -> dict | None:
+        if self.trusted_state is None or not self.trusted_state.exists():
+            return None
+        return json.loads(self.trusted_state.read_text())
+
+    def _store_trusted(self, entries: list[dict]) -> None:
+        if self.trusted_state is None or not entries:
+            return
+        self.trusted_state.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.trusted_state.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"seq": entries[-1]["seq"], "hash": entries[-1]["hash"]}))
+        os.replace(tmp, self.trusted_state)
+
+    def _check_consistency(self, entries: list[dict]) -> None:
+        """The current ledger must extend the last state this client verified."""
+        trusted = self._load_trusted()
+        if trusted is None:
+            return
+        seq = int(trusted["seq"])
+        if len(entries) < seq:
+            raise VerificationError(f"ledger truncated or rolled back: trusted state has {seq} entries, "
+                                    f"ledger has {len(entries)}")
+        if entries[seq - 1]["hash"] != trusted["hash"]:
+            raise VerificationError(f"ledger history rewritten: entry {seq} does not match the trusted state")
 
     @staticmethod
     def _entry_hash(e: dict) -> str:
@@ -117,21 +149,66 @@ class FileLedger(Ledger):
                 fh.write(json.dumps(e, sort_keys=True) + "\n")
                 fh.flush()
                 os.fsync(fh.fileno())
-                return seq
             finally:
                 fcntl.flock(fh, fcntl.LOCK_UN)
+        # Advance the trusted state. If the entry we appended to is the head we
+        # verified last time, the new head extends it (constant-time step, as
+        # with an append-only consistency proof); otherwise re-verify fully.
+        trusted = self._load_trusted()
+        if trusted is not None and last is not None and trusted == {"seq": last["seq"], "hash": last["hash"]}:
+            self._store_trusted([e])
+        else:
+            self._store_trusted(self._verified_entries())
+        return seq
 
     def _verified_entries(self) -> list[dict]:
-        entries = self._read()
-        prev = self.GENESIS
-        for i, e in enumerate(entries, start=1):
+        """Read and verify the ledger.
+
+        Verification is incremental within one process. If the file is
+        unchanged since the last verification (same inode, size and
+        modification time), the verified entries are reused. Otherwise, the
+        byte prefix that was already verified is compared by SHA-256, and only
+        appended entries are parsed and chain-checked. Any change to the prefix
+        falls back to full verification. The consistency check against the
+        trusted state runs on every call.
+        """
+        st = self.path.stat()
+        sig = (st.st_ino, st.st_size, st.st_mtime_ns)
+        cached = getattr(self, "_cache", None)
+        if cached and cached["sig"] == sig:
+            self._check_consistency(cached["entries"])
+            return cached["entries"]
+        raw = self.path.read_bytes()
+        if cached and len(raw) >= cached["size"] and hashlib.sha256(raw[:cached["size"]]).digest() == cached["digest"]:
+            entries = list(cached["entries"])
+            tail = raw[cached["size"]:]
+        else:
+            entries, tail = [], raw
+        prev = entries[-1]["hash"] if entries else self.GENESIS
+        for line in tail.decode("utf-8").splitlines():
+            if not line.strip():
+                continue
+            e = json.loads(line)
+            i = len(entries) + 1
             if e.get("seq") != i or e.get("prev") != prev or self._entry_hash(e) != e.get("hash"):
+                self._cache = None
                 raise VerificationError(f"ledger chain broken at entry {i}")
             prev = e["hash"]
+            entries.append(e)
+        self._check_consistency(entries)
+        index: dict[str, list[dict]] = {}
+        for e in entries:
+            index.setdefault(e["key"], []).append(e)
+        self._cache = {"sig": sig, "size": len(raw), "digest": hashlib.sha256(raw).digest(),
+                       "entries": entries, "index": index}
         return entries
 
-    def verify(self) -> bool:
+    def _index(self) -> dict[str, list[dict]]:
         self._verified_entries()
+        return self._cache["index"]
+
+    def verify(self) -> bool:
+        self._store_trusted(self._verified_entries())
         return True
 
     def _to_entry(self, e: dict) -> Entry:
@@ -142,14 +219,11 @@ class FileLedger(Ledger):
         return hist[-1] if hist else None
 
     def history(self, key: str) -> list[Entry]:
-        return [self._to_entry(e) for e in self._verified_entries() if e["key"] == key]
+        return [self._to_entry(e) for e in self._index().get(key, [])]
 
     def scan(self, prefix: str) -> list[Entry]:
-        latest: dict[str, dict] = {}
-        for e in self._verified_entries():
-            if e["key"].startswith(prefix):
-                latest[e["key"]] = e
-        return [self._to_entry(latest[k]) for k in sorted(latest)]
+        idx = self._index()
+        return [self._to_entry(idx[k][-1]) for k in sorted(k for k in idx if k.startswith(prefix))]
 
     def stats(self) -> dict:
         entries = self._read()
@@ -258,7 +332,7 @@ class ImmudbLedger(Ledger):
 def open_ledger(cfg) -> Ledger:
     lc = cfg.ledger
     if lc.backend == "file":
-        return FileLedger(cfg.resolve(lc.file_path))
+        return FileLedger(cfg.resolve(lc.file_path), cfg.resolve(lc.state_dir) / "file-ledger-trusted-state.json")
     if lc.backend == "immudb":
         user = os.environ.get(lc.user_env)
         password = os.environ.get(lc.password_env)

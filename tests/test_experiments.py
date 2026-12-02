@@ -1,6 +1,6 @@
 import csv
 
-from experiments.analyze import drift_table
+from experiments.analyze import class_table, drift_table, wilson
 from experiments.drift_injection.inject import _set_nic_field
 from experiments.drift_injection.run_experiment import FIELDS, matches
 from tdgov.audit import AuditResult
@@ -39,3 +39,35 @@ def test_drift_table(tmp_path):
     assert "| S1 | drift | 2 | 1/2 (50%)" in table
     assert "Overall detection rate (detectable scenarios): 1/2 = 50.0%" in table
     assert "False-positive rate (control and blind-spot scenarios): 0/1 = 0.0%" in table
+
+
+def test_wilson_and_class_table(tmp_path):
+    lo, hi = wilson(10, 10)
+    assert 0.69 < lo < 0.73 and hi == 1.0
+    path = tmp_path / "r.csv"
+    with path.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=FIELDS)
+        w.writeheader()
+        for i in range(4):
+            w.writerow({**{f: "" for f in FIELDS}, "treatment": "tdgov", "drift_class": "D1",
+                        "outcome": "detected" if i else "missed", "latency_s": "60"})
+    assert "| tdgov | D1 | 4 | 3 detected | 75%" in class_table(str(path))
+
+
+def test_refresh_only_baseline(cfg):
+    from experiments.drift_injection.baselines import refresh_only_audit
+    from tdgov.terraform import PlanResult
+
+    class FakeTF:
+        def __init__(self, workdir, binary="terraform", env=None):
+            self.workdir = workdir
+
+        def init(self, backend_config=None, backend=True):
+            assert (self.workdir / "main.tf").exists()
+
+        def plan(self, refresh_only=False, **kw):
+            assert refresh_only
+            return PlanResult(exit_code=2, drift=[{"address": "x", "action": "update"}])
+
+    res = refresh_only_audit(cfg, terraform_cls=FakeTF)
+    assert res.status == "drift" and res.unmanaged == [] and res.integrity == []

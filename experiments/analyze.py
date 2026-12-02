@@ -71,6 +71,40 @@ def drift_table(path: str) -> str:
     return "\n".join(out)
 
 
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    """95% Wilson score interval for a proportion k/n."""
+    if n == 0:
+        return float("nan"), float("nan")
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / d
+    return max(0.0, c - h), min(1.0, c + h)
+
+
+def class_table(path: str) -> str:
+    """Detection rate per treatment and drift class (Section 3.1), with Wilson CIs."""
+    rows = [r for r in csv.DictReader(open(path)) if r["outcome"] not in ("error", "skipped-precondition")]
+    by = defaultdict(list)
+    for r in rows:
+        by[(r.get("treatment") or "tdgov", r.get("drift_class") or "?")].append(r)
+    out = ["| Treatment | Drift class | Trials | Detected | Rate [95% CI] | Latency median (s) |",
+           "|---|---|---|---|---|---|"]
+    for (t, c) in sorted(by):
+        rs = by[(t, c)]
+        if c == "none":
+            k = sum(r["outcome"] == "false-positive" for r in rs)
+            label = "false positives"
+        else:
+            k = sum(r["outcome"] == "detected" for r in rs)
+            label = "detected"
+        lo, hi = wilson(k, len(rs))
+        lat = _f(rs, "latency_s")
+        out.append(f"| {t} | {c} | {len(rs)} | {k} {label} | {k / len(rs) * 100:.0f}% "
+                   f"[{lo * 100:.0f}, {hi * 100:.0f}] | {fmt(statistics.median(lat)) if lat else '–'} |")
+    return "\n".join(out)
+
+
 def scalability_table(path: str) -> str:
     rows = list(csv.DictReader(open(path)))
     by = defaultdict(list)
@@ -91,7 +125,12 @@ def main() -> None:
     ap.add_argument("csv")
     ap.add_argument("--scalability", action="store_true")
     a = ap.parse_args()
-    print(scalability_table(a.csv) if a.scalability else drift_table(a.csv))
+    if a.scalability:
+        print(scalability_table(a.csv))
+    else:
+        print(drift_table(a.csv))
+        print()
+        print(class_table(a.csv))
 
 
 if __name__ == "__main__":

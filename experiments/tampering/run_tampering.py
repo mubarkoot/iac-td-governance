@@ -1,0 +1,365 @@
+"""Experiment 2: integrity of the desired state (RQ3, drift class D5).
+
+Runs executable attack scenarios against six verifiers and records whether
+each verifier detects the manipulation before an audit trusts the baseline.
+No cloud provider is needed: Git baselines use real Git repositories with SSH
+commit signing, and tdgov baselines use the governance code shipped in this
+repository (file ledger, signed approvals, baseline chain, state binding).
+
+Verifiers
+    G1  Git, protected branch: the auditor fetches the branch head and uses it.
+    G2  G1 + signed commits: ``git verify-commit`` against an allowed-signers list.
+    G3  G2 + pinned head: the auditor also requires the new head to descend from
+        the last head it verified (trust on first use, as with ledger clients).
+    L1  tdgov ledger without trusted state and without approval signatures (ablation).
+    L2  tdgov ledger with approval signatures, without trusted state (ablation).
+    L3  tdgov: trusted ledger state + signed approvals + baseline chain + state binding.
+
+Attacks (each starts from a fresh world with approved baselines v1 and v2 and
+an IaC state recorded after deploying v2)
+    A0  control: a legitimate change approved through the process (no attack).
+    A1  history rewrite by a platform/storage administrator: the approved v2
+        content is replaced and all history and hashes are recomputed.
+    A2  rollback: the record is truncated to before v2 (branch reset / ledger truncation).
+    A3  state tampering: the IaC state file is edited to match a drifted deployment.
+    A4  unapproved baseline published by a writer who bypasses review
+        (admin push / forged pointer with fabricated approval records).
+    A5  replay: a previously approved baseline (v1) is re-published as current.
+    A6  single insider holding valid signing credentials publishes a change
+        without the second approval required by policy.
+
+Usage:
+    python -m experiments.tampering.run_tampering --reps 10 --out results/tampering.csv
+    python -m experiments.tampering.run_tampering --overhead --out results/integrity_overhead.csv
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import csv
+import json
+import shutil
+import statistics
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+from tdgov import canonical
+from tdgov.config import ApprovalPolicy, Approver, Config, LedgerConfig, NotifyConfig
+from tdgov.governance import Governance
+from tdgov.integrity import check_integrity, generate_keypair, state_digest
+from tdgov.ledger import FileLedger
+
+ROOT = Path(__file__).resolve().parents[2]
+ATTACKS = ["A0", "A1", "A2", "A3", "A4", "A5", "A6"]
+VERIFIERS = ["G1", "G2", "G3", "L1", "L2", "L3"]
+STATE_V2 = {"version": 4, "serial": 7, "resources": [{"type": "proxmox_virtual_environment_vm", "name": "db",
+                                                      "attributes": {"network_device": [{"bridge": "vmbr1"}]}}]}
+
+
+def sh(*args, cwd=None, check=True, env=None) -> subprocess.CompletedProcess:
+    return subprocess.run(list(args), cwd=cwd, check=check, capture_output=True, text=True, env=env)
+
+
+# ======================================================================= Git
+
+
+class GitWorld:
+    """A bare 'server' repository, an engineer clone and an auditor clone."""
+
+    def __init__(self, base: Path):
+        self.base = base
+        self.server = base / "server.git"
+        self.dev = base / "dev"
+        self.aud = base / "auditor"
+        self.keys = {}
+        sh("git", "init", "-q", "--bare", "-b", "main", str(self.server))
+        allowed = []
+        for who in ("dave", "alice"):
+            k = base / f"{who}_ed25519"
+            sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", who, "-f", str(k))
+            self.keys[who] = k
+            allowed.append(f"{who}@example.org {(k.with_suffix('.pub')).read_text().strip()}")
+        self.allowed = base / "allowed_signers"
+        self.allowed.write_text("\n".join(allowed) + "\n")
+        sh("git", "clone", "-q", str(self.server), str(self.dev))
+        self._cfg(self.dev, "dave")
+        self.commit("v1", "blueprint v1\n", signer="dave")
+        self.commit("v2", "blueprint v2\n", signer="dave")
+        self.push()
+        sh("git", "clone", "-q", str(self.server), str(self.aud))
+        self._cfg(self.aud, "auditor")
+        self.pinned = self.head(self.aud)
+
+    def _cfg(self, repo, who):
+        for k, v in (("user.name", who), ("user.email", f"{who}@example.org"), ("gpg.format", "ssh"),
+                     ("gpg.ssh.allowedSignersFile", str(self.allowed)), ("commit.gpgsign", "false")):
+            sh("git", "config", k, v, cwd=repo)
+
+    def commit(self, msg, content, signer=None, repo=None, amend=False):
+        repo = repo or self.dev
+        (repo / "main.tf").write_text(content)
+        sh("git", "add", "-A", cwd=repo)
+        args = ["git", "commit", "-q", "-m", msg] + (["--amend"] if amend else [])
+        if signer:
+            args += [f"--gpg-sign={self.keys[signer]}"]
+        sh(*args, cwd=repo)
+
+    def push(self, force=False, repo=None):
+        sh("git", "push", "-q", *(["--force"] if force else []), "origin", "HEAD:main", cwd=repo or self.dev)
+
+    @staticmethod
+    def head(repo, ref="HEAD") -> str:
+        return sh("git", "rev-parse", ref, cwd=repo).stdout.strip()
+
+    # ------------------------------------------------------------- verifiers
+    def verify(self, level: str) -> tuple[bool, str]:
+        sh("git", "fetch", "-q", "--force", "origin", "+main:refs/remotes/origin/main", cwd=self.aud)
+        new = self.head(self.aud, "origin/main")
+        if level in ("G2", "G3"):
+            if sh("git", "verify-commit", new, cwd=self.aud, check=False).returncode != 0:
+                return True, "head commit not signed by an allowed signer"
+        if level == "G3":
+            if sh("git", "merge-base", "--is-ancestor", self.pinned, new, cwd=self.aud, check=False).returncode != 0:
+                return True, "new head does not descend from the pinned head"
+        return False, ""
+
+    # --------------------------------------------------------------- attacks
+    def attack(self, a: str) -> None:
+        if a == "A0":
+            self.commit("v3 approved change", "blueprint v3\n", signer="dave")
+            self.push()
+        elif a == "A1":  # admin rewrites v2 (no access to engineers' keys) and force-pushes
+            admin = self.base / "admin"
+            sh("git", "clone", "-q", str(self.server), str(admin))
+            self._cfg(admin, "admin")
+            self.commit("v2", "blueprint v2 + open port\n", repo=admin, amend=True)
+            self.push(force=True, repo=admin)
+        elif a in ("A2", "A5"):  # reset main to v1 (rollback == replay of a signed older baseline)
+            sh("git", "reset", "-q", "--hard", "HEAD~1", cwd=self.dev)
+            self.push(force=True)
+        elif a == "A3":  # state lives in the Terraform backend, outside Git
+            pass
+        elif a == "A4":  # admin bypasses branch protection with an unsigned fast-forward commit
+            admin = self.base / "admin"
+            sh("git", "clone", "-q", str(self.server), str(admin))
+            self._cfg(admin, "admin")
+            self.commit("hotfix", "blueprint v2 + public db\n", repo=admin)
+            self.push(repo=admin)
+        elif a == "A6":  # insider with a valid signing key pushes without second approval
+            self.commit("quick change", "blueprint v2 + bigger vm\n", signer="dave")
+            self.push()
+
+
+# ==================================================================== ledger
+
+
+class LedgerWorld:
+    def __init__(self, base: Path, signatures: bool, trusted: bool):
+        self.base = base
+        bp = base / "blueprint"
+        shutil.copytree(ROOT / "blueprint", bp)
+        self.bp = bp
+        self.cfg = Config(
+            blueprint_name="exp", blueprint_dir=str(bp), base_dir=str(base),
+            ledger=LedgerConfig(backend="file", file_path=str(base / "ledger.jsonl")),
+            approval=ApprovalPolicy(quorum=2, required_roles=["compliance"], require_signatures=signatures),
+            approvers=[Approver("alice", "compliance"), Approver("bob", "infrastructure"),
+                       Approver("dave", "software-architecture")],
+            notify=NotifyConfig(channels=[]), scan_unmanaged=False, tfvars_file=None,
+        )
+        self.keys = {}
+        if signatures:
+            for a in self.cfg.approvers:
+                p = base / f"{a.id}.key"
+                a.public_key = generate_keypair(p)
+                self.keys[a.id] = p.read_text().strip()
+        self.path = base / "ledger.jsonl"
+        self.ledger = FileLedger(self.path, base / "trusted.json" if trusted else None)
+        self.gov = Governance(self.ledger, self.cfg)
+        self.state_file = base / "terraform.tfstate"
+        self.approve_change("v1", author="carol")
+        self.approve_change("v2", author="carol")
+        self.state_file.write_text(json.dumps(STATE_V2))
+        self.gov.record_state(state_digest(self.state_file.read_text()), 2, "pipeline")
+        self.ledger.verify()  # the auditor's last verified state
+
+    def _edit(self, text):
+        (self.bp / "variables.tf").write_text((self.bp / "variables.tf").read_text() + f"\n# {text}\n")
+
+    def approve_change(self, label, author="carol", approvers=("alice", "bob")):
+        self._edit(label)
+        cr = self.gov.submit(canonical.bundle(self.bp), author=author, message=label)
+        for who in approvers:
+            self.gov.approve(cr["cr_id"], who, signing_key=self.keys.get(who))
+        return cr
+
+    def _forge_approval(self, cr, who, role):
+        self.ledger.put_json(self.gov._k("approval", cr["cr_id"], who),
+                             {"cr_id": cr["cr_id"], "approver": who, "role": role, "decision": "approve",
+                              "digest": cr["digest"], "base_digest": cr["base_digest"], "comment": "", "at": "",
+                              **({"signature": "AAAA"} if self.keys else {})})
+
+    def _forge_pointer(self, cr, approvers):
+        prev = self.gov.approved_baseline()
+        self.ledger.put_json(self.gov._k("approved"), {
+            "version": prev["version"] + 1, "digest": cr["digest"], "cr_id": cr["cr_id"], "author": cr["author"],
+            "approvers": list(approvers), "approved_at": "", "previous_digest": prev["digest"]})
+
+    def _rewrite_file(self, entries):
+        prev = FileLedger.GENESIS
+        for i, e in enumerate(entries, start=1):
+            e["seq"], e["prev"] = i, prev
+            e["hash"] = FileLedger._entry_hash(e)
+            prev = e["hash"]
+        self.path.write_text("".join(json.dumps(e, sort_keys=True) + "\n" for e in entries))
+
+    # --------------------------------------------------------------- attacks
+    def attack(self, a: str) -> None:
+        import base64
+
+        g = self.gov
+        if a == "A0":
+            self.approve_change("v3")
+        elif a == "A1":
+            # Replace the content of approved v2 everywhere and recompute every hash.
+            v2 = g.approved_baseline()
+            self._edit("v2 + open port")
+            nb = canonical.bundle(self.bp)
+            entries = [json.loads(x) for x in self.path.read_text().splitlines() if x.strip()]
+            for e in entries:
+                if e["key"].endswith(f"blob:{v2['digest']}"):
+                    e["key"], e["value"] = e["key"].replace(v2["digest"], nb.digest), base64.b64encode(nb.data).decode()
+                elif e["key"].endswith(f"manifest:{v2['digest']}"):
+                    e["key"] = e["key"].replace(v2["digest"], nb.digest)
+                    e["value"] = base64.b64encode(json.dumps(nb.manifest, sort_keys=True).encode()).decode()
+                else:
+                    val = base64.b64decode(e["value"])
+                    if v2["digest"].encode() in val:
+                        e["value"] = base64.b64encode(val.replace(v2["digest"].encode(), nb.digest.encode())).decode()
+                e["key"] = e["key"].replace(v2["digest"], nb.digest)
+            self._rewrite_file(entries)
+        elif a == "A2":
+            v2 = g.approved_baseline()
+            entries = [json.loads(x) for x in self.path.read_text().splitlines() if x.strip()]
+            cut = next(i for i, e in enumerate(entries) if e["key"].endswith("approved")
+                       and json.loads(base64.b64decode(e["value"]))["digest"] == v2["digest"])
+            self.path.write_text("".join(json.dumps(e, sort_keys=True) + "\n" for e in entries[:cut]))
+        elif a == "A3":
+            st = copy.deepcopy(STATE_V2)
+            st["resources"][0]["attributes"]["network_device"][0]["bridge"] = "vmbr0"
+            self.state_file.write_text(json.dumps(st))
+        elif a == "A4":
+            self._edit("v2 + public db")
+            cr = g.submit(canonical.bundle(self.bp), author="mallory", message="hotfix")
+            self._forge_approval(cr, "alice", "compliance")
+            self._forge_approval(cr, "bob", "infrastructure")
+            self._forge_pointer(cr, ["alice", "bob"])
+        elif a == "A5":
+            history = g.baseline_history()
+            v1, cur = history[0], history[-1]
+            g.ledger.put_json(g._k("approved"), {**v1, "version": cur["version"] + 1, "previous_digest": cur["digest"]})
+        elif a == "A6":
+            # alice (valid key) approves her own colleague's CR alone, then writes the pointer.
+            self._edit("v2 + bigger vm")
+            cr = g.submit(canonical.bundle(self.bp), author="carol", message="quick change")
+            g.approve(cr["cr_id"], "alice", signing_key=self.keys.get("alice"))
+            if not self.keys:  # without signatures, fabricate the second approval
+                self._forge_approval(cr, "bob", "infrastructure")
+            self._forge_pointer(cr, ["alice", "bob"])
+
+    def verify(self) -> tuple[bool, str]:
+        found = check_integrity(self.gov, self.state_file.read_text())
+        return (bool(found), "; ".join(sorted({f.check for f in found})))
+
+
+# ================================================================ experiment
+
+
+def run_one(attack: str, verifier: str) -> dict:
+    with tempfile.TemporaryDirectory(prefix="tdgov-tamper-") as tmp:
+        base = Path(tmp)
+        if verifier.startswith("G"):
+            world = GitWorld(base)
+        else:
+            world = LedgerWorld(base, signatures=verifier in ("L2", "L3"), trusted=verifier == "L3")
+        world.attack(attack)
+        t0 = time.perf_counter()
+        detected, why = world.verify(verifier) if verifier.startswith("G") else world.verify()
+        dt = time.perf_counter() - t0
+    expected = attack != "A0"
+    outcome = ("true-positive" if detected else "false-negative") if expected else \
+              ("false-positive" if detected else "true-negative")
+    return {"attack": attack, "verifier": verifier, "detected": detected, "outcome": outcome,
+            "evidence": why, "verify_ms": round(dt * 1000, 2)}
+
+
+def overhead(sizes: list[int], reps: int) -> list[dict]:
+    """Integrity-check time versus number of approved baseline versions."""
+    rows = []
+    for n in sizes:
+        for rep in range(1, reps + 1):
+            with tempfile.TemporaryDirectory(prefix="tdgov-ovh-") as tmp:
+                w = LedgerWorld(Path(tmp), signatures=True, trusted=True)
+                for i in range(n - 2):
+                    w.approve_change(f"v{i + 3}")
+                t0 = time.perf_counter()
+                assert check_integrity(w.gov, w.state_file.read_text()) == []
+                dt = time.perf_counter() - t0
+                rows.append({"baselines": n, "rep": rep, "ledger_entries": w.ledger.stats()["entries"],
+                             "ledger_kib": round(w.ledger.stats()["bytes_on_disk"] / 1024, 1),
+                             "integrity_ms": round(dt * 1000, 1)})
+    return rows
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--reps", type=int, default=5)
+    ap.add_argument("--overhead", action="store_true", help="measure integrity-check cost instead")
+    ap.add_argument("--sizes", type=int, nargs="*", default=[10, 50, 100, 200])
+    ap.add_argument("--out", default="results/tampering.csv")
+    args = ap.parse_args()
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    if args.overhead:
+        rows = overhead(args.sizes, args.reps)
+    else:
+        rows = []
+        for rep in range(1, args.reps + 1):
+            for a in ATTACKS:
+                for v in VERIFIERS:
+                    r = run_one(a, v)
+                    r["rep"] = rep
+                    rows.append(r)
+                    print(f"[rep {rep}] {a} vs {v}: {r['outcome']} {r['evidence']}", flush=True)
+    with out.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(summary(rows, args.overhead))
+
+
+def summary(rows, is_overhead=False) -> str:
+    if is_overhead:
+        out = ["| Approved baselines | Ledger entries | Ledger (KiB) | Integrity check (ms), median |", "|---|---|---|---|"]
+        for n in sorted({r["baselines"] for r in rows}):
+            rs = [r for r in rows if r["baselines"] == n]
+            out.append(f"| {n} | {rs[0]['ledger_entries']} | {rs[0]['ledger_kib']} | "
+                       f"{statistics.median(r['integrity_ms'] for r in rs):.1f} |")
+        return "\n".join(out)
+    out = ["| Attack | " + " | ".join(VERIFIERS) + " |", "|---|" + "---|" * len(VERIFIERS)]
+    for a in ATTACKS:
+        cells = []
+        for v in VERIFIERS:
+            rs = [r for r in rows if r["attack"] == a and r["verifier"] == v]
+            det = sum(r["detected"] for r in rs)
+            cells.append(f"{det}/{len(rs)}")
+        out.append(f"| {a} | " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
+if __name__ == "__main__":
+    main()

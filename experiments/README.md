@@ -50,6 +50,25 @@ Example run (OpenTofu 1.9.0, file ledger, 2 vCPU container; illustrative, not a 
 | 100 | 0.13 | 0.17 | 0.30 | 0.9 |
 | 200 | 0.24 | 0.31 | 0.55 | 1.5 |
 
+## 3. Tampering with the desired state (Experiment 2, RQ3)
+
+```bash
+python -m experiments.tampering.run_tampering --reps 10 --out results/tampering.csv
+python -m experiments.tampering.run_tampering --overhead --reps 5 --sizes 10 50 100 200 --out results/integrity_overhead.csv
+```
+
+Each trial builds a fresh world with approved baselines v1 and v2 and a recorded IaC state, executes one attack,
+and asks one verifier whether the desired state can be trusted. Git worlds use real repositories with SSH commit
+signing (`ssh-keygen`, Git ≥ 2.34). See the module docstring for the verifiers (G1–G3, L1–L3) and attacks (A0–A6).
+The outcome of each verifier is mostly fixed by its design. The experiment makes these properties executable,
+reproducible and falsifiable, and the ablations L1/L2 show what each mechanism contributes.
+
+## 1b. Baseline treatment for Experiment 1
+
+Run the drift-injection experiment twice, once with `--treatment tdgov` and once with `--treatment refresh-only`
+(a scheduled `terraform plan -refresh-only` of the Git working copy). `analyze.py` then reports detection rate
+with 95% Wilson intervals per treatment and drift class.
+
 ## Reporting
 
 `analyze.py` prints Markdown tables that can be adapted for the paper. Report the hardware, Proxmox version,

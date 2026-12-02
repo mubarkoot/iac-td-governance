@@ -124,6 +124,10 @@ class Terraform:
         args = ["show", "-json", "-no-color"] + ([planfile] if planfile else [])
         return json.loads(self.run(*args).stdout or "{}")
 
+    def state_pull(self) -> str:
+        """Current state document from the configured backend ('' if none)."""
+        return self.run("state", "pull").stdout
+
     def apply(self, planfile: str) -> str:
         return self.run("apply", "-input=false", "-no-color", "-auto-approve", planfile).stdout
 

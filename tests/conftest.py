@@ -7,7 +7,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from tdgov.config import Approver, ApprovalPolicy, Config, LedgerConfig, NotifyConfig  # noqa: E402
+from tdgov.config import ApprovalPolicy, Approver, Config, LedgerConfig, NotifyConfig  # noqa: E402
 from tdgov.governance import Governance  # noqa: E402
 from tdgov.ledger import FileLedger  # noqa: E402
 

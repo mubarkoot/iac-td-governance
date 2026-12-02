@@ -2,6 +2,10 @@
 
 An audit:
 
+0. verifies the desired state itself (tdgov/integrity.py): ledger
+   integrity, the chain of approved baselines and their approvals, and the
+   IaC state against the digest recorded after the last approved deployment
+   (drift class D5). Any finding sets the status to ``tampered``;
 1. reads the approved baseline from the ledger and verifies its digest;
 2. materializes exactly that blueprint into a work directory (never the
    developer's working copy, so the comparison is against what was approved);
@@ -31,6 +35,7 @@ from pathlib import Path
 from . import secrets as secrets_mod
 from .canonical import materialize
 from .governance import Governance, now_iso
+from .integrity import check_integrity
 from .proxmox import ProxmoxClient, find_unmanaged
 from .terraform import Terraform, TerraformError, managed_vm_ids
 
@@ -40,12 +45,14 @@ class AuditResult:
     started_at: str
     finished_at: str = ""
     duration_s: float = 0.0
-    status: str = "error"  # compliant | drift | error
+    status: str = "error"  # compliant | drift | tampered | error
     baseline_version: int | None = None
     baseline_digest: str | None = None
     drift: list[dict] = field(default_factory=list)
     divergence: list[dict] = field(default_factory=list)
     unmanaged: list[dict] = field(default_factory=list)
+    integrity: list[dict] = field(default_factory=list)
+    integrity_s: float = 0.0
     classification: str = "none"  # none | expected | unexpected
     breakglass: dict | None = None
     error: str | None = None
@@ -54,7 +61,7 @@ class AuditResult:
 
     @property
     def findings(self) -> int:
-        return len(self.drift) + len(self.divergence) + len(self.unmanaged)
+        return len(self.drift) + len(self.divergence) + len(self.unmanaged) + len(self.integrity)
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -104,6 +111,12 @@ def run_audit(cfg, gov: Governance, notifier=None, proxmox: ProxmoxClient | None
         tf = terraform_cls(wd, cfg.terraform_bin, env=secrets_mod.as_tf_env(secrets))
         tf.init(backend_config={k: str(cfg.resolve(v)) if k == "path" else v for k, v in cfg.backend_config.items()})
 
+        t_int = time.monotonic()
+        res.integrity = [f.to_dict() for f in check_integrity(gov, tf.state_pull())]
+        res.integrity_s = round(time.monotonic() - t_int, 4)
+        if any(f["check"] == "ledger" for f in res.integrity):
+            raise RuntimeError("ledger verification failed; the approved baseline cannot be trusted")
+
         refresh = tf.plan(refresh_only=True)
         res.drift = refresh.drift
         normal = tf.plan()
@@ -116,11 +129,12 @@ def run_audit(cfg, gov: Governance, notifier=None, proxmox: ProxmoxClient | None
             res.unmanaged = find_unmanaged(client.list_vms(), managed_vm_ids(state),
                                            f"blueprint-{cfg.blueprint_name}", rng, cfg.proxmox.ignore_tag)
 
-        res.status = "drift" if res.findings else "compliant"
+        res.status = "tampered" if res.integrity else ("drift" if res.findings else "compliant")
         bg = gov.breakglass_active()
         res.breakglass = bg
         if res.findings:
-            res.classification = "expected" if bg else "unexpected"
+            # Break-glass covers out-of-band infrastructure changes, never tampering.
+            res.classification = "expected" if bg and not res.integrity else "unexpected"
     except TerraformError as exc:
         res.error = secrets_mod.redact(f"{exc}\n{exc.stderr}", secrets)
     except Exception as exc:  # record every failure; an audit must not fail silently
@@ -140,6 +154,8 @@ def run_audit(cfg, gov: Governance, notifier=None, proxmox: ProxmoxClient | None
 
 def format_findings(res: AuditResult) -> str:
     lines = [f"Baseline v{res.baseline_version} ({(res.baseline_digest or '')[:12]})"]
+    for f in res.integrity:
+        lines.append(f"  INTEGRITY   [{f['check']}] {f['detail']}")
     for d in res.drift:
         lines.append(f"  DRIFT       {d['address']} ({d.get('action')})")
     for d in res.divergence:

@@ -24,6 +24,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from .canonical import Bundle, digest_of
+from .integrity import approval_message, sign, verify_signature
 from .ledger import Ledger
 
 
@@ -106,7 +107,7 @@ class Governance:
 
         return [json.loads(e.value) for e in self.ledger.scan(self._k("approval", cr_id, ""))]
 
-    def approve(self, cr_id: str, approver_id: str, comment: str = "") -> dict:
+    def approve(self, cr_id: str, approver_id: str, comment: str = "", signing_key: str | None = None) -> dict:
         cr = self.get_cr(cr_id)
         if cr["status"] != "open":
             raise GovernanceError(f"{cr_id} is {cr['status']}, not open")
@@ -118,6 +119,8 @@ class Governance:
         base = self.approved_baseline()
         if (base["digest"] if base else None) != cr["base_digest"]:
             raise GovernanceError("the approved baseline changed since this CR was submitted; resubmit it")
+        if self.cfg.approval.require_signatures and not signing_key:
+            raise GovernanceError("this blueprint requires signed approvals; pass the approver's signing key")
         record = {
             "cr_id": cr_id,
             "approver": approver_id,
@@ -126,7 +129,13 @@ class Governance:
             "comment": comment,
             "at": now_iso(),
             "digest": cr["digest"],
+            "base_digest": cr["base_digest"],
         }
+        if signing_key:
+            msg = approval_message(cr_id, cr["digest"], cr["base_digest"], approver_id)
+            record["signature"] = sign(signing_key, msg)
+            if not verify_signature(approver.public_key, msg, record["signature"]):
+                raise GovernanceError(f"signing key does not match the public key registered for '{approver_id}'")
         self.ledger.put_json(self._k("approval", cr_id, approver_id), record)
         decision = self.evaluate(cr_id)
         if decision["satisfied"]:
@@ -146,11 +155,10 @@ class Governance:
     def evaluate(self, cr_id: str) -> dict:
         cr = self.get_cr(cr_id)
         policy = self.cfg.approval
-        valid = [a for a in self.approvals(cr_id)
-                 if a["decision"] == "approve" and a["digest"] == cr["digest"]
-                 and (policy.allow_self_approval or a["approver"] != cr["author"])]
+        valid = [a for a in self.approvals(cr_id) if self._approval_valid(cr, a)]
         approvers = sorted({a["approver"] for a in valid})
-        roles = {a["role"] for a in valid}
+        # Roles come from the configuration, not from the (writable) record.
+        roles = {self.cfg.approver(a["approver"]).role for a in valid}
         missing_roles = sorted(set(policy.required_roles) - roles)
         return {
             "approvers": approvers,
@@ -158,6 +166,18 @@ class Governance:
             "missing_roles": missing_roles,
             "satisfied": len(approvers) >= policy.quorum and not missing_roles,
         }
+
+    def _approval_valid(self, cr: dict, a: dict) -> bool:
+        policy = self.cfg.approval
+        approver = self.cfg.approver(a.get("approver", ""))
+        if approver is None or a.get("decision") != "approve" or a.get("digest") != cr["digest"]:
+            return False
+        if not policy.allow_self_approval and a["approver"] == cr["author"]:
+            return False
+        if policy.require_signatures:
+            msg = approval_message(cr["cr_id"], cr["digest"], cr["base_digest"], a["approver"])
+            return verify_signature(approver.public_key, msg, a.get("signature"))
+        return True
 
     def _promote(self, cr: dict, decision: dict) -> dict:
         previous = self.approved_baseline()
@@ -184,6 +204,15 @@ class Governance:
         import json
 
         return [json.loads(e.value) for e in self.ledger.history(self._k("approved"))]
+
+    # ---------------------------------------------------------- state binding
+    def record_state(self, digest: str | None, baseline_version: int | None, actor: str) -> dict:
+        record = {"digest": digest, "baseline_version": baseline_version, "actor": actor, "at": now_iso()}
+        self.ledger.put_json(self._k("state"), record)
+        return record
+
+    def recorded_state(self) -> dict | None:
+        return self.ledger.get_json(self._k("state"))
 
     # ---------------------------------------------------------------- events
     def record_event(self, kind: str, payload: dict) -> str:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tdgov"
-version = "1.0.0"
+version = "1.1.0"
 description = "Compliance-by-design governance of Infrastructure as Code to mitigate infrastructure-related technical debt"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -22,7 +22,8 @@ dependencies = [
 
 [project.optional-dependencies]
 immudb = ["immudb-py>=1.5"]
-dev = ["pytest>=8", "ruff>=0.5"]
+signing = ["cryptography>=42"]
+dev = ["pytest>=8", "ruff>=0.5,<0.6", "cryptography>=42"]
 
 [project.scripts]
 tdgov = "tdgov.cli:main"

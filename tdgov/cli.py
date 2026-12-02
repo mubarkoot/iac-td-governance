@@ -10,8 +10,11 @@
     tdgov report [--days N]               Step 5   stakeholder report
     tdgov breakglass open|close ...                 emergency change window
     tdgov ledger verify|stats|history               ledger integrity and statistics
+    tdgov integrity                                  verify baseline chain and approvals
+    tdgov keygen --out PATH --approver A            Ed25519 key pair for signed approvals
 
-Exit codes: 0 ok / compliant, 1 error, 2 deviations found, 3 validation failed.
+Exit codes: 0 ok / compliant, 1 error, 2 deviations found, 3 validation failed,
+4 desired-state integrity violated.
 """
 
 from __future__ import annotations
@@ -58,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("cr_id")
     s.add_argument("--approver", dest="actor")
     s.add_argument("--comment", default="")
+    s.add_argument("--key", help="Ed25519 signing key file (default: $TDGOV_SIGNING_KEY)")
 
     s = sub.add_parser("reject", help="reject a change request")
     s.add_argument("cr_id")
@@ -94,7 +98,21 @@ def main(argv: list[str] | None = None) -> int:
     ls.add_parser("stats")
     ls.add_parser("history", help="history of approved baselines")
 
+    s = sub.add_parser("integrity", help="verify the ledger, the approved-baseline chain and approvals")
+    s.add_argument("--json", action="store_true")
+
+    s = sub.add_parser("keygen", help="create an Ed25519 key pair for signed approvals")
+    s.add_argument("--out", required=True, help="private key file to write (mode 600)")
+    s.add_argument("--approver", dest="actor")
+
     args = p.parse_args(argv)
+    if args.cmd == "keygen":
+        from .integrity import generate_keypair
+
+        pub = generate_keypair(args.out)
+        print(f"private key written to {args.out}\nadd to tdgov.yaml under approver '{_actor(args)}':\n"
+              f"  public_key: {pub}")
+        return 0
     try:
         cfg = load_config(args.config)
         if args.cmd == "validate":
@@ -109,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
             return _dispatch(args, cfg, gov, notifier, ledger)
         finally:
             ledger.close()
-    except (ConfigError, GovernanceError, LedgerError, SecretError, PolicyError) as exc:
+    except (ConfigError, GovernanceError, LedgerError, SecretError, PolicyError, OSError) as exc:
         print(f"tdgov: {exc}", file=sys.stderr)
         return 1
     except TerraformError as exc:
@@ -130,7 +148,9 @@ def _dispatch(args, cfg, gov: Governance, notifier: Notifier, ledger) -> int:
         return 0
 
     if args.cmd == "approve":
-        out = gov.approve(args.cr_id, _actor(args), args.comment)
+        key_path = args.key or os.environ.get("TDGOV_SIGNING_KEY")
+        key = open(key_path).read().strip() if key_path else None
+        out = gov.approve(args.cr_id, _actor(args), args.comment, signing_key=key)
         print(json.dumps(out, indent=2))
         if out["policy"]["satisfied"]:
             base = gov.approved_baseline()
@@ -157,7 +177,15 @@ def _dispatch(args, cfg, gov: Governance, notifier: Notifier, ledger) -> int:
         res = run_audit(cfg, gov, notifier=None if args.no_notify else notifier)
         print(result_json(res) if args.json else (format_findings(res) if res.findings else
                                                   f"{res.status}: {res.error or 'no deviations'}"))
-        return {"compliant": 0, "drift": 2}.get(res.status, 1)
+        return {"compliant": 0, "drift": 2, "tampered": 4}.get(res.status, 1)
+
+    if args.cmd == "integrity":
+        from .integrity import check_integrity
+
+        found = [f.to_dict() for f in check_integrity(gov, include_state=False)]
+        print(json.dumps(found, indent=2) if args.json else
+              ("\n".join(f"[{f['check']}] {f['detail']}" for f in found) or "desired state verified"))
+        return 4 if found else 0
 
     if args.cmd == "report":
         text = build_report(gov, args.days)

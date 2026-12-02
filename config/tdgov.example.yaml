@@ -24,18 +24,19 @@ ledger:
   database: defaultdb
   user_env: IMMUDB_USER
   password_env: IMMUDB_PASSWORD
-  state_dir: .tdgov/immudb-state               # persisted trusted state for proof verification
+  state_dir: .tdgov/immudb-state               # auditor's trusted ledger state (immudb and file backends)
 
 # Change approval (Step 6, DR2).
 approval:
   quorum: 2
   required_roles: [compliance, infrastructure]
   allow_self_approval: false
+  require_signatures: true                     # count only Ed25519-signed approvals (tdgov keygen)
 
 approvers:
-  - {id: alice, role: compliance, email: alice@example.org}
-  - {id: bob, role: infrastructure, email: bob@example.org}
-  - {id: carol, role: software-architecture, email: carol@example.org}
+  - {id: alice, role: compliance, email: alice@example.org, public_key: "<tdgov keygen output>"}
+  - {id: bob, role: infrastructure, email: bob@example.org, public_key: "<tdgov keygen output>"}
+  - {id: carol, role: software-architecture, email: carol@example.org, public_key: "<tdgov keygen output>"}
 
 # Reporting (Step 5).
 notify:

@@ -94,7 +94,24 @@ def inject_guest_exec(client: ProxmoxClient, vm: dict, params: dict) -> Undo:
     return lambda: client.agent_exec(vm["node"], vm["vmid"], params["revert"])
 
 
-def inject(client: ProxmoxClient, scenario: dict, default_node: str) -> Undo:
+def inject_delete_vm(client: ProxmoxClient, vm: dict, redeploy: Callable[[], None] | None) -> Undo:
+    if redeploy is None:
+        raise ValueError("delete_vm needs a redeploy callback to restore the approved baseline")
+    client.update_vm_config(vm["node"], vm["vmid"], protection=0)
+    try:
+        upid = client.post(f"/nodes/{vm['node']}/qemu/{vm['vmid']}/status/stop")
+        if upid:
+            client.wait_task(vm["node"], upid)
+    except ProxmoxError:
+        pass
+    upid = client.delete_vm(vm["node"], vm["vmid"])
+    if upid:
+        client.wait_task(vm["node"], upid)
+    return redeploy
+
+
+def inject(client: ProxmoxClient, scenario: dict, default_node: str,
+           redeploy: Callable[[], None] | None = None) -> Undo:
     kind = scenario["kind"]
     params = scenario.get("params", {})
     if kind == "control":
@@ -110,4 +127,6 @@ def inject(client: ProxmoxClient, scenario: dict, default_node: str) -> Undo:
         return inject_add_disk(client, vm, params)
     if kind == "guest_exec":
         return inject_guest_exec(client, vm, params)
+    if kind == "delete_vm":
+        return inject_delete_vm(client, vm, redeploy)
     raise ValueError(f"unknown scenario kind: {kind}")

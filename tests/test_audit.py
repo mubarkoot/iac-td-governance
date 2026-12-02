@@ -68,6 +68,11 @@ class FakeTerraform:
     def show_json(self, planfile=None):
         return {}
 
+    state = '{"version": 4, "serial": 1, "resources": []}'
+
+    def state_pull(self):
+        return self.state
+
 
 def _approve(gov, blueprint_dir):
     cr = gov.submit(canonical.bundle(blueprint_dir), author="dave", message="init")
@@ -99,6 +104,24 @@ def test_audit_compliant_and_drift(cfg, gov, blueprint_dir, monkeypatch):
 
     audits = gov.events("audit")
     assert [a["status"] for a in audits] == ["compliant", "drift", "drift"]
+
+
+def test_audit_detects_state_tampering(cfg, gov, blueprint_dir, monkeypatch):
+    from tdgov.integrity import state_digest
+
+    monkeypatch.setenv("TDGOV_DB_ADMIN_PASSWORD", "s3cret")
+    cfg.secrets.mapping = {"db_admin_password": "TDGOV_DB_ADMIN_PASSWORD"}
+    _approve(gov, blueprint_dir)
+    FakeTerraform.drift, FakeTerraform.changes = [], []
+    gov.record_state(state_digest(FakeTerraform.state), 1, "pipeline")
+    assert run_audit(cfg, gov, terraform_cls=FakeTerraform).status == "compliant"
+
+    class Edited(FakeTerraform):
+        state = '{"version": 4, "serial": 2, "resources": [{"edited": true}]}'
+
+    res = run_audit(cfg, gov, terraform_cls=Edited)
+    assert res.status == "tampered" and res.integrity[0]["check"] == "state"
+    assert res.classification == "unexpected"
 
 
 def test_audit_uses_ledger_copy_not_working_copy(cfg, gov, blueprint_dir, monkeypatch):

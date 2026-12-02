@@ -24,6 +24,7 @@ class Approver:
     id: str
     role: str
     email: str | None = None
+    public_key: str | None = None  # Ed25519, raw base64 (tdgov keygen)
 
 
 @dataclass
@@ -31,6 +32,10 @@ class ApprovalPolicy:
     quorum: int = 2
     required_roles: list[str] = field(default_factory=lambda: ["compliance"])
     allow_self_approval: bool = False
+    # Count only approvals carrying a valid Ed25519 signature of a registered
+    # approver. Without signatures, anyone with ledger write access could
+    # record approvals on behalf of others (see tdgov/integrity.py).
+    require_signatures: bool = False
 
 
 @dataclass

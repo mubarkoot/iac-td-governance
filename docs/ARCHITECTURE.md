@@ -22,6 +22,7 @@ All records of a blueprint live under `bp:<blueprint_name>:`.
 | `approval:<cr_id>:<approver>` | Approval record bound to the CR's digest |
 | `approved` | Current approved baseline; its history is the list of every approved baseline |
 | `breakglass` | Current break-glass window |
+| `state` | SHA-256 of the IaC state recorded after each approved deployment (state binding) |
 | `event:<ns-timestamp>:<kind>` | Audit results, deployments, approvals, break-glass events |
 
 Keys are never updated in place. immudb keeps every version and proves inclusion and consistency for each read
@@ -35,6 +36,24 @@ be rewritten by sufficiently privileged administrators of the hosting platform. 
 *authoritative record of approved baselines*: any stakeholder can verify independently that the blueprint being
 deployed or audited is byte-for-byte the one that was approved. Git remains the authoring environment, and
 `tdgov submit` can run from a CI job on merge.
+
+## Desired-state integrity (D5)
+
+Before an audit or deployment trusts the approved baseline, `tdgov/integrity.py` checks the following:
+
+1. **Ledger**: immudb proofs, or the file ledger's hash chain plus the auditor's trusted (sequence, head hash)
+   state. This detects modification, truncation, rollback and complete rewrites.
+2. **Baseline chain**: each record in the history of `approved` has consecutive versions, links to its
+   predecessor, and is backed by a change request whose base is that predecessor. This detects forged pointers
+   and replays of older baselines.
+3. **Approvals**: the approval policy must be satisfied by *valid* approvals. When `require_signatures` is set,
+   a valid approval is an Ed25519 signature of a registered approver over (CR, digest, base digest, approver).
+   Roles are taken from the configuration, not from the record.
+4. **State binding**: the current IaC state digest must equal the digest recorded after the last approved
+   deployment. This detects state edited to hide drift.
+
+The audit status becomes `tampered` (exit code 4) and the deployment is refused. Break-glass never downgrades
+an integrity finding.
 
 ## Trust model
 
@@ -59,6 +78,7 @@ deployed or audited is byte-for-byte the one that was approved. Git remains the 
 | VM created outside Terraform inside the blueprint's tag or VM ID range | Proxmox API scan | Yes |
 | VM created outside the blueprint's scope | – | No (out of scope by design) |
 | Change inside the guest OS (packages, configuration files) | – | No; needs configuration management or host agents |
+| Approved-baseline history rewritten, truncated or replayed; forged approvals; state file edited | `tdgov/integrity.py` | Yes, before the comparison (Experiment 2) |
 
 Detection latency is bounded by the audit interval plus the audit duration. The drift-injection experiment
 measures both.
