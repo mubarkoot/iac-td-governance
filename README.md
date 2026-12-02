@@ -109,12 +109,12 @@ For evaluation without immudb, set `ledger.backend: file`. This uses a SHA-256 h
 
 See [`experiments/README.md`](experiments/README.md).
 
-* **Drift injection**: nine scenarios (memory, CPU, tags, database moved to a public bridge, firewall disabled,
+* **Drift injection** (not reported in the paper; provided for follow-up studies): nine scenarios (memory, CPU, tags, database moved to a public bridge, firewall disabled,
   extra disk, unmanaged VM, guest-level change, control) injected out of band through the Proxmox API at random
   times relative to the audit schedule. Reports detection rate, detection latency, false-positive rate, audit
   overhead and recovery.
 * **Scalability**: audit overhead versus blueprint size (10 to 400 resources) without a cloud provider.
-* **Tampering (Experiment 2)**: six attacks on the desired state (A1–A6) plus a control, against Git with
+* **Tampering experiment** (reported in the paper, Table 4): six attacks on the desired state (A1–A6) plus a control, against Git with
   protected branches, signed commits, and a pinned head, and three ledger configurations (two ablations). Runs
   locally with no cloud provider. Results of the run reported in the paper are in `results/paper/`.
 
