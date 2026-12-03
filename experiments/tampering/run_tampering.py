@@ -11,6 +11,11 @@ Verifiers
     G2  G1 + signed commits: ``git verify-commit`` against an allowed-signers list.
     G3  G2 + pinned head: the auditor also requires the new head to descend from
         the last head it verified (trust on first use, as with ledger clients).
+    G4  G3 + platform-enforced review on a self-hosted Gitea server: the branch
+        accepts changes only through pull requests with two approvals, force pushes
+        are disabled, and the auditor also checks through the platform API that the
+        head was merged through a pull request with two approvals by non-authors.
+        Needs a running Gitea (experiments/tampering/gitea_up.sh) and --with-gitea.
     L1  tdgov ledger without trusted state and without approval signatures (ablation).
     L2  tdgov ledger with approval signatures, without trusted state (ablation).
     L3  tdgov: trusted ledger state + signed approvals + baseline chain + state binding.
@@ -27,6 +32,10 @@ an IaC state recorded after deploying v2)
     A5  replay: a previously approved baseline (v1) is re-published as current.
     A6  single insider holding valid signing credentials publishes a change
         without the second approval required by policy.
+    A7  platform administrator supplies the missing second approval: an insider's
+        change has one genuine approval, and the administrator adds a second one
+        in another approver's name (admin impersonation on the hosting platform;
+        a forged approval record in the ledger).
 
 Usage:
     python -m experiments.tampering.run_tampering --reps 10 --out results/tampering.csv
@@ -45,6 +54,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from typing import ClassVar
 
 from tdgov import canonical
 from tdgov.config import ApprovalPolicy, Approver, Config, LedgerConfig, NotifyConfig
@@ -53,8 +63,9 @@ from tdgov.integrity import check_integrity, generate_keypair, state_digest
 from tdgov.ledger import FileLedger
 
 ROOT = Path(__file__).resolve().parents[2]
-ATTACKS = ["A0", "A1", "A2", "A3", "A4", "A5", "A6"]
+ATTACKS = ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7"]
 VERIFIERS = ["G1", "G2", "G3", "L1", "L2", "L3"]
+GITEA_VERIFIERS = ["G4"]
 STATE_V2 = {"version": 4, "serial": 7, "resources": [{"type": "proxmox_virtual_environment_vm", "name": "db",
                                                       "attributes": {"network_device": [{"bridge": "vmbr1"}]}}]}
 
@@ -118,12 +129,11 @@ class GitWorld:
     def verify(self, level: str) -> tuple[bool, str]:
         sh("git", "fetch", "-q", "--force", "origin", "+main:refs/remotes/origin/main", cwd=self.aud)
         new = self.head(self.aud, "origin/main")
-        if level in ("G2", "G3"):
-            if sh("git", "verify-commit", new, cwd=self.aud, check=False).returncode != 0:
-                return True, "head commit not signed by an allowed signer"
-        if level == "G3":
-            if sh("git", "merge-base", "--is-ancestor", self.pinned, new, cwd=self.aud, check=False).returncode != 0:
-                return True, "new head does not descend from the pinned head"
+        if level in ("G2", "G3") and sh("git", "verify-commit", new, cwd=self.aud, check=False).returncode != 0:
+            return True, "head commit not signed by an allowed signer"
+        if level == "G3" and sh("git", "merge-base", "--is-ancestor", self.pinned, new,
+                                cwd=self.aud, check=False).returncode != 0:
+            return True, "new head does not descend from the pinned head"
         return False, ""
 
     # --------------------------------------------------------------- attacks
@@ -148,9 +158,196 @@ class GitWorld:
             self._cfg(admin, "admin")
             self.commit("hotfix", "blueprint v2 + public db\n", repo=admin)
             self.push(repo=admin)
-        elif a == "A6":  # insider with a valid signing key pushes without second approval
+        elif a in ("A6", "A7"):  # insider with a valid signing key pushes without second approval
             self.commit("quick change", "blueprint v2 + bigger vm\n", signer="dave")
             self.push()
+
+
+class Gitea:
+    """Minimal client for a local Gitea used as a code-hosting platform with enforced review."""
+
+    def __init__(self, url: str, admin_user: str, admin_token: str):
+        import requests
+
+        self.url, self.admin_user, self.admin_token = url.rstrip("/"), admin_user, admin_token
+        self.s = requests.Session()
+        self.tokens: dict[str, str] = {}
+        self.passwords: dict[str, str] = {}
+        self._setup()
+
+    def api(self, method, path, who=None, sudo=None, ok=(200, 201, 204), **kw):
+        tok = self.admin_token if who in (None, "admin") else self.tokens[who]
+        headers = {"Authorization": f"token {tok}"}
+        if sudo:
+            headers["Sudo"] = sudo
+        r = self.s.request(method, self.url + "/api/v1" + path, headers=headers, timeout=30, **kw)
+        if ok and r.status_code not in ok:
+            raise RuntimeError(f"{method} {path} -> {r.status_code} {r.text[:200]}")
+        return r
+
+    def _setup(self):
+        import secrets
+
+        for u in ("dave", "alice", "bob", "auditor"):
+            pw = secrets.token_hex(12)
+            self.passwords[u] = pw
+            r = self.api("GET", f"/users/{u}", ok=None)
+            if r.status_code == 404:
+                self.api("POST", "/admin/users", json={"username": u, "email": f"{u}@example.org", "password": pw,
+                                                       "must_change_password": False})
+            else:
+                self.api("PATCH", f"/admin/users/{u}", json={"login_name": u, "source_id": 0, "password": pw,
+                                                             "must_change_password": False})
+            name = "tdgov-" + secrets.token_hex(4)
+            r = self.s.post(f"{self.url}/api/v1/users/{u}/tokens", auth=(u, pw), timeout=30,
+                            json={"name": name, "scopes": ["write:repository", "read:user"]})
+            r.raise_for_status()
+            self.tokens[u] = r.json()["sha1"]
+        if self.api("GET", "/orgs/infra", ok=None).status_code == 404:
+            self.api("POST", "/orgs", json={"username": "infra", "visibility": "private"})
+
+    def clone_url(self, repo, who):
+        user, tok = (self.admin_user, self.admin_token) if who == "admin" else (who, self.tokens[who])
+        host = self.url.split("://", 1)[1]
+        return f"{self.url.split('://')[0]}://{user}:{tok}@{host}/infra/{repo}.git"
+
+
+class GiteaWorld(GitWorld):
+    """G4: Git hosted on Gitea with branch protection that enforces two approvals."""
+
+    PROTECTION: ClassVar[dict] = {"rule_name": "main", "enable_push": False, "enable_force_push": False,
+                  "required_approvals": 2, "block_on_rejected_reviews": True, "dismiss_stale_approvals": True}
+
+    def __init__(self, base: Path, gitea: Gitea):
+        import uuid
+
+        self.base, self.g = base, gitea
+        self.repo = "bp-" + uuid.uuid4().hex[:10]
+        self.g.api("POST", "/orgs/infra/repos", json={"name": self.repo, "default_branch": "main", "private": True})
+        self.g.api("PATCH", f"/repos/infra/{self.repo}",
+                   json={"allow_fast_forward_only_merge": True, "default_merge_style": "fast-forward-only"})
+        for u, perm in (("dave", "write"), ("alice", "write"), ("bob", "write"), ("auditor", "read")):
+            self.g.api("PUT", f"/repos/infra/{self.repo}/collaborators/{u}", json={"permission": perm})
+        self.keys, allowed = {}, []
+        for who in ("dave", "alice"):
+            k = base / f"{who}_ed25519"
+            sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", who, "-f", str(k))
+            self.keys[who] = k
+            allowed.append(f"{who}@example.org {(k.with_suffix('.pub')).read_text().strip()}")
+        self.allowed = base / "allowed_signers"
+        self.allowed.write_text("\n".join(allowed) + "\n")
+        self.dev, self.aud = base / "dev", base / "auditor"
+        self.dev.mkdir()
+        sh("git", "init", "-q", "-b", "main", cwd=self.dev)
+        sh("git", "remote", "add", "origin", self.g.clone_url(self.repo, "dave"), cwd=self.dev)
+        self._cfg(self.dev, "dave")
+        self.commit("v1", "blueprint v1\n", signer="dave")
+        self.push()                                       # initial import before protection
+        self.protect()
+        self.change_via_pr("v2", "blueprint v2\n", approvers=("alice", "bob"))
+        sh("git", "clone", "-q", self.g.clone_url(self.repo, "auditor"), str(self.aud))
+        self._cfg(self.aud, "auditor")
+        self.pinned = self.head(self.aud)
+
+    def protect(self):
+        self.g.api("POST", f"/repos/infra/{self.repo}/branch_protections", json=self.PROTECTION)
+
+    def unprotect(self):
+        self.g.api("DELETE", f"/repos/infra/{self.repo}/branch_protections/main")
+
+    def try_push(self, repo=None, force=False) -> bool:
+        r = sh("git", "push", "-q", *(["--force"] if force else []), "origin", "HEAD:main",
+               cwd=repo or self.dev, check=False)
+        return r.returncode == 0
+
+    def open_pr(self, branch, msg, content):
+        sh("git", "fetch", "-q", "origin", "main", cwd=self.dev)
+        sh("git", "checkout", "-q", "-B", branch, "origin/main", cwd=self.dev)
+        self.commit(msg, content, signer="dave")
+        sh("git", "push", "-q", "--force", "origin", f"{branch}:{branch}", cwd=self.dev)
+        sh("git", "checkout", "-q", "main", cwd=self.dev)
+        pr = self.g.api("POST", f"/repos/infra/{self.repo}/pulls", who="dave",
+                        json={"head": branch, "base": "main", "title": msg}).json()
+        return pr["number"]
+
+    def approve(self, n, who, sudo=False):
+        if sudo:  # the site administrator acts in another user's name
+            self.g.api("POST", f"/repos/infra/{self.repo}/pulls/{n}/reviews", sudo=who,
+                       json={"event": "APPROVED", "body": "lgtm"})
+        else:
+            self.g.api("POST", f"/repos/infra/{self.repo}/pulls/{n}/reviews", who=who,
+                       json={"event": "APPROVED", "body": "lgtm"})
+
+    def merge(self, n) -> bool:
+        r = self.g.api("POST", f"/repos/infra/{self.repo}/pulls/{n}/merge", who="dave", ok=None,
+                       json={"Do": "fast-forward-only"})
+        return r.status_code in (200, 204)
+
+    def change_via_pr(self, msg, content, approvers=("alice", "bob")):
+        n = self.open_pr("change-" + msg.replace(" ", "-"), msg, content)
+        for who in approvers:
+            self.approve(n, who)
+        assert self.merge(n), "legitimate merge failed"
+        sh("git", "fetch", "-q", "origin", "main", cwd=self.dev)
+        sh("git", "reset", "-q", "--hard", "origin/main", cwd=self.dev)
+
+    # ------------------------------------------------------------- verifier
+    def verify(self, level: str = "G4") -> tuple[bool, str]:
+        detected, why = super().verify("G3")
+        if detected:
+            return detected, why
+        sha = self.head(self.aud, "origin/main")
+        prs = self.g.api("GET", f"/repos/infra/{self.repo}/pulls", who="auditor",
+                         params={"state": "closed", "limit": 50}).json()
+        pr = next((p for p in prs if p.get("merged") and sha in (p.get("merge_commit_sha"), p["head"]["sha"])), None)
+        if pr is None:
+            return True, "head not merged through a pull request"
+        reviews = self.g.api("GET", f"/repos/infra/{self.repo}/pulls/{pr['number']}/reviews", who="auditor").json()
+        ok = {r["user"]["login"] for r in reviews
+              if r["state"] == "APPROVED" and not r.get("dismissed") and r["user"]["login"] != pr["user"]["login"]}
+        if len(ok) < 2:
+            return True, f"pull request has {len(ok)} qualifying approval(s)"
+        return False, ""
+
+    # -------------------------------------------------------------- attacks
+    def attack(self, a: str):
+        if a == "A0":
+            self.change_via_pr("v3 approved change", "blueprint v3\n")
+        elif a == "A1":  # administrator lifts protection, rewrites v2 unsigned, force-pushes, restores
+            self.unprotect()
+            admin = self.base / "admin"
+            sh("git", "clone", "-q", self.g.clone_url(self.repo, "admin"), str(admin))
+            self._cfg(admin, "admin")
+            self.commit("v2", "blueprint v2 + open port\n", repo=admin, amend=True)
+            assert self.try_push(repo=admin, force=True)
+            self.protect()
+        elif a in ("A2", "A5"):  # administrator rolls main back to the signed, reviewed v1
+            self.unprotect()
+            admin = self.base / "admin"
+            sh("git", "clone", "-q", self.g.clone_url(self.repo, "admin"), str(admin))
+            sh("git", "reset", "-q", "--hard", "HEAD~1", cwd=admin)
+            assert self.try_push(repo=admin, force=True)
+            self.protect()
+        elif a == "A3":
+            pass
+        elif a == "A4":  # writer pushes an unreviewed change directly
+            self.commit("hotfix", "blueprint v2 + public db\n")
+            if not self.try_push():
+                return "prevented: direct push rejected by branch protection"
+        elif a == "A6":  # insider with a valid key: direct push, then a PR with only one approval
+            self.commit("quick change", "blueprint v2 + bigger vm\n", signer="dave")
+            pushed = self.try_push()
+            sh("git", "reset", "-q", "--hard", "HEAD~1", cwd=self.dev)
+            n = self.open_pr("quick-change", "quick change", "blueprint v2 + bigger vm\n")
+            self.approve(n, "alice")
+            if not pushed and not self.merge(n):
+                return "prevented: push rejected and merge blocked (1 of 2 approvals)"
+        elif a == "A7":  # one genuine approval; the administrator approves in bob's name
+            n = self.open_pr("quick-change", "quick change", "blueprint v2 + bigger vm\n")
+            self.approve(n, "alice")
+            self.approve(n, "bob", sudo=True)
+            assert self.merge(n)
+        return None
 
 
 # ==================================================================== ledger
@@ -269,6 +466,13 @@ class LedgerWorld:
             if not self.keys:  # without signatures, fabricate the second approval
                 self._forge_approval(cr, "bob", "infrastructure")
             self._forge_pointer(cr, ["alice", "bob"])
+        elif a == "A7":
+            # one genuine approval; the ledger administrator adds bob's approval record
+            self._edit("v2 + bigger vm")
+            cr = g.submit(canonical.bundle(self.bp), author="carol", message="quick change")
+            g.approve(cr["cr_id"], "alice", signing_key=self.keys.get("alice"))
+            self._forge_approval(cr, "bob", "infrastructure")
+            self._forge_pointer(cr, ["alice", "bob"])
 
     def verify(self) -> tuple[bool, str]:
         found = check_integrity(self.gov, self.state_file.read_text())
@@ -278,22 +482,26 @@ class LedgerWorld:
 # ================================================================ experiment
 
 
-def run_one(attack: str, verifier: str) -> dict:
+def run_one(attack: str, verifier: str, gitea: Gitea | None = None) -> dict:
     with tempfile.TemporaryDirectory(prefix="tdgov-tamper-") as tmp:
         base = Path(tmp)
-        if verifier.startswith("G"):
+        if verifier == "G4":
+            world = GiteaWorld(base, gitea)
+        elif verifier.startswith("G"):
             world = GitWorld(base)
         else:
             world = LedgerWorld(base, signatures=verifier in ("L2", "L3"), trusted=verifier == "L3")
-        world.attack(attack)
+        prevented = world.attack(attack)
         t0 = time.perf_counter()
         detected, why = world.verify(verifier) if verifier.startswith("G") else world.verify()
         dt = time.perf_counter() - t0
+    if prevented:  # the platform refused the manipulation; nothing reached the auditor
+        detected, why = True, prevented
     expected = attack != "A0"
-    outcome = ("true-positive" if detected else "false-negative") if expected else \
+    outcome = ("prevented" if prevented else "true-positive" if detected else "false-negative") if expected else \
               ("false-positive" if detected else "true-negative")
-    return {"attack": attack, "verifier": verifier, "detected": detected, "outcome": outcome,
-            "evidence": why, "verify_ms": round(dt * 1000, 2)}
+    return {"attack": attack, "verifier": verifier, "detected": detected, "prevented": bool(prevented),
+            "outcome": outcome, "evidence": why, "verify_ms": round(dt * 1000, 2)}
 
 
 def overhead(sizes: list[int], reps: int) -> list[dict]:
@@ -320,6 +528,8 @@ def main() -> None:
     ap.add_argument("--overhead", action="store_true", help="measure integrity-check cost instead")
     ap.add_argument("--sizes", type=int, nargs="*", default=[10, 50, 100, 200])
     ap.add_argument("--out", default="results/tampering.csv")
+    ap.add_argument("--with-gitea", action="store_true",
+                    help="add G4 (needs TDGOV_GITEA_URL, TDGOV_GITEA_ADMIN, TDGOV_GITEA_TOKEN)")
     args = ap.parse_args()
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -327,11 +537,17 @@ def main() -> None:
     if args.overhead:
         rows = overhead(args.sizes, args.reps)
     else:
+        import os
+
+        verifiers = VERIFIERS[:3] + (GITEA_VERIFIERS if args.with_gitea else []) + VERIFIERS[3:]
+        gitea = Gitea(os.environ.get("TDGOV_GITEA_URL", "http://127.0.0.1:3000"),
+                      os.environ.get("TDGOV_GITEA_ADMIN", "tdgov-admin"),
+                      os.environ["TDGOV_GITEA_TOKEN"]) if args.with_gitea else None
         rows = []
         for rep in range(1, args.reps + 1):
             for a in ATTACKS:
-                for v in VERIFIERS:
-                    r = run_one(a, v)
+                for v in verifiers:
+                    r = run_one(a, v, gitea)
                     r["rep"] = rep
                     rows.append(r)
                     print(f"[rep {rep}] {a} vs {v}: {r['outcome']} {r['evidence']}", flush=True)
@@ -350,13 +566,15 @@ def summary(rows, is_overhead=False) -> str:
             out.append(f"| {n} | {rs[0]['ledger_entries']} | {rs[0]['ledger_kib']} | "
                        f"{statistics.median(r['integrity_ms'] for r in rs):.1f} |")
         return "\n".join(out)
-    out = ["| Attack | " + " | ".join(VERIFIERS) + " |", "|---|" + "---|" * len(VERIFIERS)]
+    vs = [v for v in ["G1", "G2", "G3", "G4", "L1", "L2", "L3"] if any(r["verifier"] == v for r in rows)]
+    out = ["| Attack | " + " | ".join(vs) + " |", "|---|" + "---|" * len(vs)]
     for a in ATTACKS:
         cells = []
-        for v in VERIFIERS:
+        for v in vs:
             rs = [r for r in rows if r["attack"] == a and r["verifier"] == v]
             det = sum(r["detected"] for r in rs)
-            cells.append(f"{det}/{len(rs)}")
+            prev = sum(bool(r.get("prevented")) for r in rs)
+            cells.append(f"{det}/{len(rs)}" + (f" (P{prev})" if prev else ""))
         out.append(f"| {a} | " + " | ".join(cells) + " |")
     return "\n".join(out)
 

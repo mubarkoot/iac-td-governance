@@ -1,0 +1,14 @@
+# Reproduces the offline results of the paper (unit tests, tampering experiment,
+# integrity overhead, tables from the recorded lab runs) in one command:
+#   docker build -f Dockerfile.repro -t tdgov-repro .
+#   docker run --rm -v "$PWD/results/repro:/work/results/repro" tdgov-repro
+# The drift-injection experiment needs a Proxmox lab; see docs/REPRODUCE.md.
+FROM python:3.12.8-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends git openssh-client make \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /work
+COPY requirements-repro.txt ./
+RUN pip install --no-cache-dir -r requirements-repro.txt
+COPY . .
+RUN pip install --no-cache-dir --no-deps -e .
+CMD ["make", "reproduce"]
