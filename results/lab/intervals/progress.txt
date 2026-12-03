@@ -1,0 +1,2 @@
+tdgov 60s rc=0 17:13:59
+refresh-only 60s rc=0 20:25:48

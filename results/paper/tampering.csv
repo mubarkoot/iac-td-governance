@@ -1,481 +1,561 @@
 attack,verifier,detected,prevented,outcome,evidence,verify_ms,rep
-A0,G1,False,False,true-negative,,84.35,1
-A0,G2,False,False,true-negative,,120.98,1
-A0,G3,False,False,true-negative,,136.26,1
-A0,L1,False,False,true-negative,,0.23,1
-A0,L2,False,False,true-negative,,0.81,1
-A0,L3,False,False,true-negative,,1.4,1
-A1,G1,False,False,false-negative,,86.6,1
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,107.01,1
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,98.92,1
-A1,L1,False,False,false-negative,,0.38,1
-A1,L2,True,False,true-positive,approval,1.0,1
-A1,L3,True,False,true-positive,ledger,0.28,1
-A2,G1,False,False,false-negative,,63.43,1
-A2,G2,False,False,false-negative,,106.19,1
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,108.46,1
-A2,L1,False,False,false-negative,,0.29,1
-A2,L2,False,False,false-negative,,0.49,1
-A2,L3,True,False,true-positive,ledger,0.26,1
-A3,G1,False,False,false-negative,,66.08,1
-A3,G2,False,False,false-negative,,85.96,1
-A3,G3,False,False,false-negative,,116.88,1
+A0,G1,False,False,true-negative,,87.39,1
+A0,G2,False,False,true-negative,,113.65,1
+A0,G3,False,False,true-negative,,127.61,1
+A0,G4,False,False,true-negative,,280.48,1
+A0,L1,False,False,true-negative,,0.19,1
+A0,L2,False,False,true-negative,,0.75,1
+A0,L3,False,False,true-negative,,1.46,1
+A1,G1,False,False,false-negative,,89.07,1
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,100.73,1
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,100.92,1
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,182.25,1
+A1,L1,False,False,false-negative,,0.39,1
+A1,L2,True,False,true-positive,approval,0.85,1
+A1,L3,True,False,true-positive,ledger,0.29,1
+A2,G1,False,False,false-negative,,65.05,1
+A2,G2,False,False,false-negative,,92.48,1
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,104.17,1
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,180.46,1
+A2,L1,False,False,false-negative,,0.28,1
+A2,L2,False,False,false-negative,,0.47,1
+A2,L3,True,False,true-positive,ledger,0.27,1
+A3,G1,False,False,false-negative,,60.69,1
+A3,G2,False,False,false-negative,,88.75,1
+A3,G3,False,False,false-negative,,106.91,1
+A3,G4,False,False,false-negative,,224.28,1
 A3,L1,True,False,true-positive,state,0.14,1
-A3,L2,True,False,true-positive,state,0.61,1
-A3,L3,True,False,true-positive,state,1.05,1
-A4,G1,False,False,false-negative,,92.89,1
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,95.79,1
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,108.78,1
+A3,L2,True,False,true-positive,state,0.55,1
+A3,L3,True,False,true-positive,state,1.03,1
+A4,G1,False,False,false-negative,,92.21,1
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,101.12,1
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,97.79,1
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,203.54,1
 A4,L1,False,False,false-negative,,0.18,1
-A4,L2,True,False,true-positive,approval,0.59,1
-A4,L3,True,False,true-positive,approval,1.25,1
-A5,G1,False,False,false-negative,,66.42,1
-A5,G2,False,False,false-negative,,89.91,1
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,94.4,1
-A5,L1,True,False,true-positive,baseline-chain,0.23,1
-A5,L2,True,False,true-positive,baseline-chain,0.75,1
-A5,L3,True,False,true-positive,baseline-chain,1.38,1
-A6,G1,False,False,false-negative,,82.13,1
-A6,G2,False,False,false-negative,,108.64,1
-A6,G3,False,False,false-negative,,119.16,1
-A6,L1,False,False,false-negative,,0.22,1
-A6,L2,True,False,true-positive,approval,0.67,1
-A6,L3,True,False,true-positive,approval,1.47,1
-A7,G1,False,False,false-negative,,86.76,1
-A7,G2,False,False,false-negative,,109.58,1
-A7,G3,False,False,false-negative,,123.47,1
-A7,L1,False,False,false-negative,,0.19,1
-A7,L2,True,False,true-positive,approval,0.66,1
-A7,L3,True,False,true-positive,approval,1.25,1
-A0,G1,False,False,true-negative,,88.42,2
-A0,G2,False,False,true-negative,,117.91,2
-A0,G3,False,False,true-negative,,542.66,2
-A0,L1,False,False,true-negative,,0.2,2
-A0,L2,False,False,true-negative,,0.78,2
-A0,L3,False,False,true-negative,,1.76,2
-A1,G1,False,False,false-negative,,99.81,2
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,94.44,2
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,105.27,2
-A1,L1,False,False,false-negative,,0.37,2
-A1,L2,True,False,true-positive,approval,0.76,2
-A1,L3,True,False,true-positive,ledger,0.29,2
-A2,G1,False,False,false-negative,,87.15,2
-A2,G2,False,False,false-negative,,107.47,2
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,104.82,2
-A2,L1,False,False,false-negative,,0.28,2
-A2,L2,False,False,false-negative,,0.45,2
-A2,L3,True,False,true-positive,ledger,0.23,2
-A3,G1,False,False,false-negative,,63.22,2
-A3,G2,False,False,false-negative,,94.49,2
-A3,G3,False,False,false-negative,,107.02,2
-A3,L1,True,False,true-positive,state,0.2,2
+A4,L2,True,False,true-positive,approval,0.62,1
+A4,L3,True,False,true-positive,approval,1.31,1
+A5,G1,False,False,false-negative,,60.33,1
+A5,G2,False,False,false-negative,,90.67,1
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,101.73,1
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,169.36,1
+A5,L1,True,False,true-positive,baseline-chain,0.2,1
+A5,L2,True,False,true-positive,baseline-chain,0.72,1
+A5,L3,True,False,true-positive,baseline-chain,1.29,1
+A6,G1,False,False,false-negative,,85.7,1
+A6,G2,False,False,false-negative,,110.78,1
+A6,G3,False,False,false-negative,,132.73,1
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),374.92,1
+A6,L1,False,False,false-negative,,0.17,1
+A6,L2,True,False,true-positive,approval,0.64,1
+A6,L3,True,False,true-positive,approval,1.41,1
+A7,G1,False,False,false-negative,,82.72,1
+A7,G2,False,False,false-negative,,107.47,1
+A7,G3,False,False,false-negative,,121.56,1
+A7,G4,False,False,false-negative,,241.28,1
+A7,L1,False,False,false-negative,,0.17,1
+A7,L2,True,False,true-positive,approval,0.67,1
+A7,L3,True,False,true-positive,approval,1.27,1
+A0,G1,False,False,true-negative,,79.95,2
+A0,G2,False,False,true-negative,,110.1,2
+A0,G3,False,False,true-negative,,120.32,2
+A0,G4,False,False,true-negative,,233.29,2
+A0,L1,False,False,true-negative,,0.17,2
+A0,L2,False,False,true-negative,,0.74,2
+A0,L3,False,False,true-negative,,1.34,2
+A1,G1,False,False,false-negative,,80.95,2
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,91.72,2
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,92.9,2
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,162.86,2
+A1,L1,False,False,false-negative,,0.4,2
+A1,L2,True,False,true-positive,approval,0.77,2
+A1,L3,True,False,true-positive,ledger,0.28,2
+A2,G1,False,False,false-negative,,57.28,2
+A2,G2,False,False,false-negative,,83.86,2
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,95.67,2
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,156.29,2
+A2,L1,False,False,false-negative,,0.29,2
+A2,L2,False,False,false-negative,,0.46,2
+A2,L3,True,False,true-positive,ledger,0.24,2
+A3,G1,False,False,false-negative,,56.63,2
+A3,G2,False,False,false-negative,,78.79,2
+A3,G3,False,False,false-negative,,97.27,2
+A3,G4,False,False,false-negative,,187.21,2
+A3,L1,True,False,true-positive,state,0.13,2
 A3,L2,True,False,true-positive,state,0.51,2
-A3,L3,True,False,true-positive,state,1.37,2
-A4,G1,False,False,false-negative,,89.96,2
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,105.57,2
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,102.67,2
-A4,L1,False,False,false-negative,,0.19,2
-A4,L2,True,False,true-positive,approval,0.6,2
-A4,L3,True,False,true-positive,approval,1.18,2
-A5,G1,False,False,false-negative,,65.26,2
-A5,G2,False,False,false-negative,,90.52,2
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,105.14,2
-A5,L1,True,False,true-positive,baseline-chain,0.19,2
-A5,L2,True,False,true-positive,baseline-chain,0.73,2
-A5,L3,True,False,true-positive,baseline-chain,1.43,2
-A6,G1,False,False,false-negative,,94.21,2
-A6,G2,False,False,false-negative,,117.85,2
-A6,G3,False,False,false-negative,,132.4,2
-A6,L1,False,False,false-negative,,0.2,2
-A6,L2,True,False,true-positive,approval,0.63,2
-A6,L3,True,False,true-positive,approval,1.22,2
-A7,G1,False,False,false-negative,,88.32,2
-A7,G2,False,False,false-negative,,117.95,2
-A7,G3,False,False,false-negative,,131.29,2
-A7,L1,False,False,false-negative,,0.2,2
+A3,L3,True,False,true-positive,state,1.41,2
+A4,G1,False,False,false-negative,,80.77,2
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,90.17,2
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,89.62,2
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,192.46,2
+A4,L1,False,False,false-negative,,0.2,2
+A4,L2,True,False,true-positive,approval,0.7,2
+A4,L3,True,False,true-positive,approval,1.24,2
+A5,G1,False,False,false-negative,,57.78,2
+A5,G2,False,False,false-negative,,84.52,2
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,93.28,2
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,161.07,2
+A5,L1,True,False,true-positive,baseline-chain,0.17,2
+A5,L2,True,False,true-positive,baseline-chain,0.71,2
+A5,L3,True,False,true-positive,baseline-chain,1.27,2
+A6,G1,False,False,false-negative,,77.22,2
+A6,G2,False,False,false-negative,,104.77,2
+A6,G3,False,False,false-negative,,118.18,2
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),187.28,2
+A6,L1,False,False,false-negative,,0.18,2
+A6,L2,True,False,true-positive,approval,0.64,2
+A6,L3,True,False,true-positive,approval,1.18,2
+A7,G1,False,False,false-negative,,77.01,2
+A7,G2,False,False,false-negative,,102.47,2
+A7,G3,False,False,false-negative,,116.87,2
+A7,G4,False,False,false-negative,,228.5,2
+A7,L1,False,False,false-negative,,0.18,2
 A7,L2,True,False,true-positive,approval,0.66,2
-A7,L3,True,False,true-positive,approval,1.22,2
-A0,G1,False,False,true-negative,,89.24,3
-A0,G2,False,False,true-negative,,117.42,3
-A0,G3,False,False,true-negative,,126.8,3
-A0,L1,False,False,true-negative,,0.19,3
-A0,L2,False,False,true-negative,,0.88,3
-A0,L3,False,False,true-negative,,1.42,3
-A1,G1,False,False,false-negative,,88.83,3
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,105.43,3
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,101.93,3
+A7,L3,True,False,true-positive,approval,1.21,2
+A0,G1,False,False,true-negative,,78.56,3
+A0,G2,False,False,true-negative,,104.93,3
+A0,G3,False,False,true-negative,,114.75,3
+A0,G4,False,False,true-negative,,223.74,3
+A0,L1,False,False,true-negative,,0.18,3
+A0,L2,False,False,true-negative,,0.75,3
+A0,L3,False,False,true-negative,,1.32,3
+A1,G1,False,False,false-negative,,79.22,3
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,89.04,3
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,89.16,3
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,167.14,3
 A1,L1,False,False,false-negative,,0.38,3
-A1,L2,True,False,true-positive,approval,0.8,3
-A1,L3,True,False,true-positive,ledger,0.28,3
-A2,G1,False,False,false-negative,,67.17,3
-A2,G2,False,False,false-negative,,94.53,3
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,106.07,3
-A2,L1,False,False,false-negative,,0.29,3
-A2,L2,False,False,false-negative,,0.63,3
-A2,L3,True,False,true-positive,ledger,0.24,3
-A3,G1,False,False,false-negative,,61.78,3
-A3,G2,False,False,false-negative,,93.76,3
-A3,G3,False,False,false-negative,,121.01,3
+A1,L2,True,False,true-positive,approval,0.76,3
+A1,L3,True,False,true-positive,ledger,0.31,3
+A2,G1,False,False,false-negative,,59.65,3
+A2,G2,False,False,false-negative,,82.34,3
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,103.68,3
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,160.9,3
+A2,L1,False,False,false-negative,,0.28,3
+A2,L2,False,False,false-negative,,0.46,3
+A2,L3,True,False,true-positive,ledger,0.25,3
+A3,G1,False,False,false-negative,,57.17,3
+A3,G2,False,False,false-negative,,78.73,3
+A3,G3,False,False,false-negative,,89.75,3
+A3,G4,False,False,false-negative,,193.38,3
 A3,L1,True,False,true-positive,state,0.14,3
-A3,L2,True,False,true-positive,state,0.5,3
-A3,L3,True,False,true-positive,state,0.98,3
-A4,G1,False,False,false-negative,,92.11,3
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,106.26,3
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,103.63,3
-A4,L1,False,False,false-negative,,0.26,3
-A4,L2,True,False,true-positive,approval,0.66,3
-A4,L3,True,False,true-positive,approval,1.21,3
-A5,G1,False,False,false-negative,,63.68,3
-A5,G2,False,False,false-negative,,92.57,3
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,103.67,3
-A5,L1,True,False,true-positive,baseline-chain,0.21,3
-A5,L2,True,False,true-positive,baseline-chain,0.84,3
-A5,L3,True,False,true-positive,baseline-chain,1.48,3
-A6,G1,False,False,false-negative,,88.91,3
-A6,G2,False,False,false-negative,,124.95,3
-A6,G3,False,False,false-negative,,128.46,3
-A6,L1,False,False,false-negative,,0.2,3
-A6,L2,True,False,true-positive,approval,0.63,3
-A6,L3,True,False,true-positive,approval,1.37,3
-A7,G1,False,False,false-negative,,88.41,3
-A7,G2,False,False,false-negative,,116.88,3
-A7,G3,False,False,false-negative,,129.35,3
+A3,L2,True,False,true-positive,state,0.51,3
+A3,L3,True,False,true-positive,state,0.91,3
+A4,G1,False,False,false-negative,,80.7,3
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,89.58,3
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,91.98,3
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,191.19,3
+A4,L1,False,False,false-negative,,0.18,3
+A4,L2,True,False,true-positive,approval,0.6,3
+A4,L3,True,False,true-positive,approval,1.29,3
+A5,G1,False,False,false-negative,,58.94,3
+A5,G2,False,False,false-negative,,86.4,3
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,91.21,3
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,159.35,3
+A5,L1,True,False,true-positive,baseline-chain,0.18,3
+A5,L2,True,False,true-positive,baseline-chain,0.71,3
+A5,L3,True,False,true-positive,baseline-chain,1.28,3
+A6,G1,False,False,false-negative,,83.75,3
+A6,G2,False,False,false-negative,,101.71,3
+A6,G3,False,False,false-negative,,117.16,3
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),190.34,3
+A6,L1,False,False,false-negative,,0.17,3
+A6,L2,True,False,true-positive,approval,0.62,3
+A6,L3,True,False,true-positive,approval,1.18,3
+A7,G1,False,False,false-negative,,79.58,3
+A7,G2,False,False,false-negative,,102.35,3
+A7,G3,False,False,false-negative,,113.1,3
+A7,G4,False,False,false-negative,,219.95,3
 A7,L1,False,False,false-negative,,0.18,3
-A7,L2,True,False,true-positive,approval,0.67,3
-A7,L3,True,False,true-positive,approval,1.33,3
-A0,G1,False,False,true-negative,,88.42,4
-A0,G2,False,False,true-negative,,128.78,4
-A0,G3,False,False,true-negative,,127.34,4
-A0,L1,False,False,true-negative,,0.2,4
-A0,L2,False,False,true-negative,,0.74,4
-A0,L3,False,False,true-negative,,1.6,4
-A1,G1,False,False,false-negative,,89.7,4
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,103.57,4
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,97.29,4
+A7,L2,True,False,true-positive,approval,0.65,3
+A7,L3,True,False,true-positive,approval,1.35,3
+A0,G1,False,False,true-negative,,83.3,4
+A0,G2,False,False,true-negative,,103.3,4
+A0,G3,False,False,true-negative,,114.0,4
+A0,G4,False,False,true-negative,,220.21,4
+A0,L1,False,False,true-negative,,0.18,4
+A0,L2,False,False,true-negative,,0.72,4
+A0,L3,False,False,true-negative,,1.39,4
+A1,G1,False,False,false-negative,,81.88,4
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,88.59,4
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,90.54,4
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,164.72,4
 A1,L1,False,False,false-negative,,0.39,4
-A1,L2,True,False,true-positive,approval,0.79,4
-A1,L3,True,False,true-positive,ledger,0.3,4
-A2,G1,False,False,false-negative,,61.02,4
-A2,G2,False,False,false-negative,,106.7,4
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,115.55,4
+A1,L2,True,False,true-positive,approval,0.76,4
+A1,L3,True,False,true-positive,ledger,0.27,4
+A2,G1,False,False,false-negative,,64.45,4
+A2,G2,False,False,false-negative,,84.34,4
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,93.75,4
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,156.91,4
 A2,L1,False,False,false-negative,,0.27,4
-A2,L2,False,False,false-negative,,0.46,4
-A2,L3,True,False,true-positive,ledger,0.25,4
-A3,G1,False,False,false-negative,,65.08,4
-A3,G2,False,False,false-negative,,117.42,4
-A3,G3,False,False,false-negative,,101.98,4
-A3,L1,True,False,true-positive,state,0.18,4
-A3,L2,True,False,true-positive,state,0.5,4
-A3,L3,True,False,true-positive,state,1.06,4
-A4,G1,False,False,false-negative,,98.59,4
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,108.59,4
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,111.4,4
-A4,L1,False,False,false-negative,,0.19,4
+A2,L2,False,False,false-negative,,0.45,4
+A2,L3,True,False,true-positive,ledger,0.24,4
+A3,G1,False,False,false-negative,,58.22,4
+A3,G2,False,False,false-negative,,79.42,4
+A3,G3,False,False,false-negative,,93.03,4
+A3,G4,False,False,false-negative,,186.62,4
+A3,L1,True,False,true-positive,state,0.14,4
+A3,L2,True,False,true-positive,state,0.54,4
+A3,L3,True,False,true-positive,state,0.92,4
+A4,G1,False,False,false-negative,,78.84,4
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,89.62,4
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,88.74,4
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,205.53,4
+A4,L1,False,False,false-negative,,0.21,4
 A4,L2,True,False,true-positive,approval,0.58,4
-A4,L3,True,False,true-positive,approval,1.24,4
-A5,G1,False,False,false-negative,,72.03,4
-A5,G2,False,False,false-negative,,88.55,4
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,106.84,4
-A5,L1,True,False,true-positive,baseline-chain,0.23,4
-A5,L2,True,False,true-positive,baseline-chain,0.74,4
-A5,L3,True,False,true-positive,baseline-chain,1.39,4
-A6,G1,False,False,false-negative,,83.56,4
-A6,G2,False,False,false-negative,,114.37,4
-A6,G3,False,False,false-negative,,117.44,4
-A6,L1,False,False,false-negative,,0.18,4
-A6,L2,True,False,true-positive,approval,0.63,4
-A6,L3,True,False,true-positive,approval,1.24,4
-A7,G1,False,False,false-negative,,85.28,4
-A7,G2,False,False,false-negative,,108.03,4
-A7,G3,False,False,false-negative,,122.17,4
-A7,L1,False,False,false-negative,,0.18,4
-A7,L2,True,False,true-positive,approval,0.65,4
-A7,L3,True,False,true-positive,approval,1.25,4
-A0,G1,False,False,true-negative,,84.7,5
-A0,G2,False,False,true-negative,,109.7,5
-A0,G3,False,False,true-negative,,117.93,5
+A4,L3,True,False,true-positive,approval,1.34,4
+A5,G1,False,False,false-negative,,58.58,4
+A5,G2,False,False,false-negative,,82.9,4
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,96.41,4
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,159.39,4
+A5,L1,True,False,true-positive,baseline-chain,0.18,4
+A5,L2,True,False,true-positive,baseline-chain,0.72,4
+A5,L3,True,False,true-positive,baseline-chain,1.3,4
+A6,G1,False,False,false-negative,,79.79,4
+A6,G2,False,False,false-negative,,105.25,4
+A6,G3,False,False,false-negative,,115.11,4
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),189.49,4
+A6,L1,False,False,false-negative,,0.17,4
+A6,L2,True,False,true-positive,approval,0.64,4
+A6,L3,True,False,true-positive,approval,1.28,4
+A7,G1,False,False,false-negative,,80.03,4
+A7,G2,False,False,false-negative,,110.56,4
+A7,G3,False,False,false-negative,,117.55,4
+A7,G4,False,False,false-negative,,225.24,4
+A7,L1,False,False,false-negative,,0.2,4
+A7,L2,True,False,true-positive,approval,0.66,4
+A7,L3,True,False,true-positive,approval,1.26,4
+A0,G1,False,False,true-negative,,78.01,5
+A0,G2,False,False,true-negative,,101.47,5
+A0,G3,False,False,true-negative,,116.4,5
+A0,G4,False,False,true-negative,,228.03,5
 A0,L1,False,False,true-negative,,0.18,5
-A0,L2,False,False,true-negative,,0.74,5
-A0,L3,False,False,true-negative,,1.4,5
-A1,G1,False,False,false-negative,,89.46,5
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,99.14,5
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,114.32,5
+A0,L2,False,False,true-negative,,0.73,5
+A0,L3,False,False,true-negative,,1.3,5
+A1,G1,False,False,false-negative,,79.36,5
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,88.19,5
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,91.65,5
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,163.28,5
 A1,L1,False,False,false-negative,,0.38,5
 A1,L2,True,False,true-positive,approval,0.76,5
 A1,L3,True,False,true-positive,ledger,0.28,5
-A2,G1,False,False,false-negative,,58.62,5
-A2,G2,False,False,false-negative,,94.32,5
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,112.56,5
-A2,L1,False,False,false-negative,,0.27,5
-A2,L2,False,False,false-negative,,0.49,5
-A2,L3,True,False,true-positive,ledger,0.23,5
-A3,G1,False,False,false-negative,,65.36,5
-A3,G2,False,False,false-negative,,93.76,5
-A3,G3,False,False,false-negative,,102.26,5
-A3,L1,True,False,true-positive,state,0.15,5
-A3,L2,True,False,true-positive,state,0.65,5
-A3,L3,True,False,true-positive,state,0.98,5
-A4,G1,False,False,false-negative,,88.32,5
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,99.58,5
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,109.5,5
+A2,G1,False,False,false-negative,,58.88,5
+A2,G2,False,False,false-negative,,79.75,5
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,95.18,5
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,157.72,5
+A2,L1,False,False,false-negative,,0.28,5
+A2,L2,False,False,false-negative,,0.46,5
+A2,L3,True,False,true-positive,ledger,0.24,5
+A3,G1,False,False,false-negative,,58.3,5
+A3,G2,False,False,false-negative,,79.61,5
+A3,G3,False,False,false-negative,,91.55,5
+A3,G4,False,False,false-negative,,194.3,5
+A3,L1,True,False,true-positive,state,0.14,5
+A3,L2,True,False,true-positive,state,0.51,5
+A3,L3,True,False,true-positive,state,0.92,5
+A4,G1,False,False,false-negative,,79.5,5
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,107.01,5
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,88.74,5
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,188.6,5
 A4,L1,False,False,false-negative,,0.2,5
-A4,L2,True,False,true-positive,approval,0.58,5
-A4,L3,True,False,true-positive,approval,1.17,5
-A5,G1,False,False,false-negative,,60.94,5
-A5,G2,False,False,false-negative,,92.45,5
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,112.3,5
-A5,L1,True,False,true-positive,baseline-chain,0.18,5
-A5,L2,True,False,true-positive,baseline-chain,0.74,5
-A5,L3,True,False,true-positive,baseline-chain,1.52,5
-A6,G1,False,False,false-negative,,114.74,5
-A6,G2,False,False,false-negative,,107.57,5
-A6,G3,False,False,false-negative,,131.49,5
-A6,L1,False,False,false-negative,,0.19,5
+A4,L2,True,False,true-positive,approval,0.77,5
+A4,L3,True,False,true-positive,approval,1.34,5
+A5,G1,False,False,false-negative,,56.45,5
+A5,G2,False,False,false-negative,,80.44,5
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,99.93,5
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,156.8,5
+A5,L1,True,False,true-positive,baseline-chain,0.2,5
+A5,L2,True,False,true-positive,baseline-chain,0.77,5
+A5,L3,True,False,true-positive,baseline-chain,1.31,5
+A6,G1,False,False,false-negative,,78.64,5
+A6,G2,False,False,false-negative,,108.55,5
+A6,G3,False,False,false-negative,,152.85,5
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),200.8,5
+A6,L1,False,False,false-negative,,0.18,5
 A6,L2,True,False,true-positive,approval,0.65,5
-A6,L3,True,False,true-positive,approval,1.44,5
-A7,G1,False,False,false-negative,,94.54,5
-A7,G2,False,False,false-negative,,124.16,5
-A7,G3,False,False,false-negative,,136.3,5
-A7,L1,False,False,false-negative,,0.19,5
-A7,L2,True,False,true-positive,approval,0.68,5
-A7,L3,True,False,true-positive,approval,1.3,5
-A0,G1,False,False,true-negative,,96.75,6
-A0,G2,False,False,true-negative,,115.56,6
-A0,G3,False,False,true-negative,,127.07,6
-A0,L1,False,False,true-negative,,0.33,6
-A0,L2,False,False,true-negative,,0.78,6
-A0,L3,False,False,true-negative,,1.48,6
-A1,G1,False,False,false-negative,,92.43,6
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,109.48,6
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,102.08,6
-A1,L1,False,False,false-negative,,0.39,6
-A1,L2,True,False,true-positive,approval,0.91,6
+A6,L3,True,False,true-positive,approval,1.38,5
+A7,G1,False,False,false-negative,,80.21,5
+A7,G2,False,False,false-negative,,102.3,5
+A7,G3,False,False,false-negative,,112.46,5
+A7,G4,False,False,false-negative,,221.38,5
+A7,L1,False,False,false-negative,,0.17,5
+A7,L2,True,False,true-positive,approval,0.66,5
+A7,L3,True,False,true-positive,approval,1.33,5
+A0,G1,False,False,true-negative,,77.97,6
+A0,G2,False,False,true-negative,,148.14,6
+A0,G3,False,False,true-negative,,122.66,6
+A0,G4,False,False,true-negative,,226.84,6
+A0,L1,False,False,true-negative,,0.19,6
+A0,L2,False,False,true-negative,,0.72,6
+A0,L3,False,False,true-negative,,1.55,6
+A1,G1,False,False,false-negative,,86.43,6
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,89.6,6
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,89.39,6
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,159.79,6
+A1,L1,False,False,false-negative,,0.38,6
+A1,L2,True,False,true-positive,approval,0.76,6
 A1,L3,True,False,true-positive,ledger,0.28,6
-A2,G1,False,False,false-negative,,58.57,6
-A2,G2,False,False,false-negative,,91.34,6
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,122.14,6
-A2,L1,False,False,false-negative,,0.27,6
-A2,L2,False,False,false-negative,,0.45,6
-A2,L3,True,False,true-positive,ledger,0.23,6
-A3,G1,False,False,false-negative,,67.77,6
-A3,G2,False,False,false-negative,,81.88,6
-A3,G3,False,False,false-negative,,99.97,6
+A2,G1,False,False,false-negative,,55.79,6
+A2,G2,False,False,false-negative,,80.46,6
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,91.7,6
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,155.07,6
+A2,L1,False,False,false-negative,,0.28,6
+A2,L2,False,False,false-negative,,0.46,6
+A2,L3,True,False,true-positive,ledger,0.24,6
+A3,G1,False,False,false-negative,,54.82,6
+A3,G2,False,False,false-negative,,78.53,6
+A3,G3,False,False,false-negative,,88.99,6
+A3,G4,False,False,false-negative,,193.36,6
 A3,L1,True,False,true-positive,state,0.17,6
-A3,L2,True,False,true-positive,state,0.51,6
-A3,L3,True,False,true-positive,state,0.98,6
-A4,G1,False,False,false-negative,,99.27,6
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,156.2,6
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,96.17,6
-A4,L1,False,False,false-negative,,0.18,6
-A4,L2,True,False,true-positive,approval,0.59,6
-A4,L3,True,False,true-positive,approval,1.14,6
-A5,G1,False,False,false-negative,,87.06,6
-A5,G2,False,False,false-negative,,95.44,6
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,98.3,6
-A5,L1,True,False,true-positive,baseline-chain,0.18,6
-A5,L2,True,False,true-positive,baseline-chain,0.78,6
-A5,L3,True,False,true-positive,baseline-chain,1.32,6
-A6,G1,False,False,false-negative,,82.2,6
-A6,G2,False,False,false-negative,,106.9,6
-A6,G3,False,False,false-negative,,125.35,6
-A6,L1,False,False,false-negative,,0.17,6
+A3,L2,True,False,true-positive,state,0.5,6
+A3,L3,True,False,true-positive,state,0.93,6
+A4,G1,False,False,false-negative,,77.57,6
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,92.93,6
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,88.21,6
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,189.78,6
+A4,L1,False,False,false-negative,,0.17,6
+A4,L2,True,False,true-positive,approval,0.58,6
+A4,L3,True,False,true-positive,approval,1.32,6
+A5,G1,False,False,false-negative,,57.01,6
+A5,G2,False,False,false-negative,,81.66,6
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,95.09,6
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,154.85,6
+A5,L1,True,False,true-positive,baseline-chain,0.2,6
+A5,L2,True,False,true-positive,baseline-chain,0.81,6
+A5,L3,True,False,true-positive,baseline-chain,1.47,6
+A6,G1,False,False,false-negative,,84.71,6
+A6,G2,False,False,false-negative,,104.34,6
+A6,G3,False,False,false-negative,,117.09,6
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),199.86,6
+A6,L1,False,False,false-negative,,0.19,6
 A6,L2,True,False,true-positive,approval,0.63,6
-A6,L3,True,False,true-positive,approval,1.37,6
-A7,G1,False,False,false-negative,,94.62,6
-A7,G2,False,False,false-negative,,112.18,6
-A7,G3,False,False,false-negative,,149.95,6
-A7,L1,False,False,false-negative,,0.22,6
-A7,L2,True,False,true-positive,approval,0.74,6
-A7,L3,True,False,true-positive,approval,1.41,6
-A0,G1,False,False,true-negative,,86.71,7
-A0,G2,False,False,true-negative,,236.88,7
-A0,G3,False,False,true-negative,,132.39,7
-A0,L1,False,False,true-negative,,0.19,7
+A6,L3,True,False,true-positive,approval,1.33,6
+A7,G1,False,False,false-negative,,79.62,6
+A7,G2,False,False,false-negative,,104.27,6
+A7,G3,False,False,false-negative,,111.85,6
+A7,G4,False,False,false-negative,,226.11,6
+A7,L1,False,False,false-negative,,0.18,6
+A7,L2,True,False,true-positive,approval,0.65,6
+A7,L3,True,False,true-positive,approval,1.22,6
+A0,G1,False,False,true-negative,,96.98,7
+A0,G2,False,False,true-negative,,107.0,7
+A0,G3,False,False,true-negative,,116.74,7
+A0,G4,False,False,true-negative,,222.59,7
+A0,L1,False,False,true-negative,,0.17,7
 A0,L2,False,False,true-negative,,0.75,7
-A0,L3,False,False,true-negative,,1.36,7
-A1,G1,False,False,false-negative,,88.36,7
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,102.14,7
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,108.42,7
+A0,L3,False,False,true-negative,,1.35,7
+A1,G1,False,False,false-negative,,79.87,7
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,89.49,7
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,87.9,7
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,161.77,7
 A1,L1,False,False,false-negative,,0.38,7
-A1,L2,True,False,true-positive,approval,0.83,7
-A1,L3,True,False,true-positive,ledger,0.38,7
-A2,G1,False,False,false-negative,,64.31,7
-A2,G2,False,False,false-negative,,90.06,7
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,108.92,7
+A1,L2,True,False,true-positive,approval,0.76,7
+A1,L3,True,False,true-positive,ledger,0.28,7
+A2,G1,False,False,false-negative,,58.08,7
+A2,G2,False,False,false-negative,,80.97,7
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,91.06,7
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,178.21,7
 A2,L1,False,False,false-negative,,0.28,7
-A2,L2,False,False,false-negative,,0.59,7
-A2,L3,True,False,true-positive,ledger,0.25,7
-A3,G1,False,False,false-negative,,62.35,7
-A3,G2,False,False,false-negative,,89.14,7
-A3,G3,False,False,false-negative,,99.16,7
-A3,L1,True,False,true-positive,state,0.15,7
-A3,L2,True,False,true-positive,state,0.51,7
-A3,L3,True,False,true-positive,state,0.95,7
-A4,G1,False,False,false-negative,,86.18,7
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,101.63,7
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,95.62,7
-A4,L1,False,False,false-negative,,0.18,7
-A4,L2,True,False,true-positive,approval,0.62,7
-A4,L3,True,False,true-positive,approval,1.31,7
-A5,G1,False,False,false-negative,,65.2,7
-A5,G2,False,False,false-negative,,88.33,7
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,98.54,7
-A5,L1,True,False,true-positive,baseline-chain,0.18,7
-A5,L2,True,False,true-positive,baseline-chain,0.73,7
-A5,L3,True,False,true-positive,baseline-chain,1.47,7
-A6,G1,False,False,false-negative,,84.33,7
-A6,G2,False,False,false-negative,,186.19,7
-A6,G3,False,False,false-negative,,120.63,7
+A2,L2,False,False,false-negative,,0.46,7
+A2,L3,True,False,true-positive,ledger,0.24,7
+A3,G1,False,False,false-negative,,62.64,7
+A3,G2,False,False,false-negative,,79.04,7
+A3,G3,False,False,false-negative,,93.41,7
+A3,G4,False,False,false-negative,,186.85,7
+A3,L1,True,False,true-positive,state,0.14,7
+A3,L2,True,False,true-positive,state,0.53,7
+A3,L3,True,False,true-positive,state,0.93,7
+A4,G1,False,False,false-negative,,80.67,7
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,88.65,7
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,92.08,7
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,197.75,7
+A4,L1,False,False,false-negative,,0.17,7
+A4,L2,True,False,true-positive,approval,0.58,7
+A4,L3,True,False,true-positive,approval,1.24,7
+A5,G1,False,False,false-negative,,58.38,7
+A5,G2,False,False,false-negative,,80.89,7
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,92.33,7
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,163.41,7
+A5,L1,True,False,true-positive,baseline-chain,0.17,7
+A5,L2,True,False,true-positive,baseline-chain,0.71,7
+A5,L3,True,False,true-positive,baseline-chain,1.31,7
+A6,G1,False,False,false-negative,,77.9,7
+A6,G2,False,False,false-negative,,105.07,7
+A6,G3,False,False,false-negative,,112.4,7
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),190.07,7
 A6,L1,False,False,false-negative,,0.18,7
-A6,L2,True,False,true-positive,approval,0.64,7
-A6,L3,True,False,true-positive,approval,1.24,7
-A7,G1,False,False,false-negative,,87.65,7
-A7,G2,False,False,false-negative,,114.21,7
-A7,G3,False,False,false-negative,,126.66,7
+A6,L2,True,False,true-positive,approval,0.65,7
+A6,L3,True,False,true-positive,approval,1.38,7
+A7,G1,False,False,false-negative,,76.76,7
+A7,G2,False,False,false-negative,,104.57,7
+A7,G3,False,False,false-negative,,115.91,7
+A7,G4,False,False,false-negative,,229.66,7
 A7,L1,False,False,false-negative,,0.18,7
-A7,L2,True,False,true-positive,approval,0.65,7
-A7,L3,True,False,true-positive,approval,1.26,7
-A0,G1,False,False,true-negative,,84.96,8
-A0,G2,False,False,true-negative,,109.91,8
-A0,G3,False,False,true-negative,,120.66,8
+A7,L2,True,False,true-positive,approval,0.68,7
+A7,L3,True,False,true-positive,approval,1.24,7
+A0,G1,False,False,true-negative,,80.34,8
+A0,G2,False,False,true-negative,,107.96,8
+A0,G3,False,False,true-negative,,116.18,8
+A0,G4,False,False,true-negative,,220.55,8
 A0,L1,False,False,true-negative,,0.18,8
-A0,L2,False,False,true-negative,,0.73,8
-A0,L3,False,False,true-negative,,1.42,8
-A1,G1,False,False,false-negative,,92.03,8
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,107.37,8
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,94.18,8
-A1,L1,False,False,false-negative,,0.38,8
-A1,L2,True,False,true-positive,approval,0.75,8
-A1,L3,True,False,true-positive,ledger,0.36,8
-A2,G1,False,False,false-negative,,72.63,8
-A2,G2,False,False,false-negative,,91.95,8
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,107.94,8
-A2,L1,False,False,false-negative,,0.26,8
-A2,L2,False,False,false-negative,,0.46,8
-A2,L3,True,False,true-positive,ledger,0.24,8
-A3,G1,False,False,false-negative,,60.95,8
-A3,G2,False,False,false-negative,,85.77,8
-A3,G3,False,False,false-negative,,95.7,8
-A3,L1,True,False,true-positive,state,0.14,8
-A3,L2,True,False,true-positive,state,0.51,8
-A3,L3,True,False,true-positive,state,0.98,8
-A4,G1,False,False,false-negative,,79.84,8
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,92.12,8
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,91.72,8
+A0,L2,False,False,true-negative,,0.77,8
+A0,L3,False,False,true-negative,,1.35,8
+A1,G1,False,False,false-negative,,82.17,8
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,88.07,8
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,89.51,8
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,170.11,8
+A1,L1,False,False,false-negative,,0.37,8
+A1,L2,True,False,true-positive,approval,0.78,8
+A1,L3,True,False,true-positive,ledger,0.28,8
+A2,G1,False,False,false-negative,,57.18,8
+A2,G2,False,False,false-negative,,80.84,8
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,94.39,8
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,156.64,8
+A2,L1,False,False,false-negative,,0.28,8
+A2,L2,False,False,false-negative,,0.47,8
+A2,L3,True,False,true-positive,ledger,0.25,8
+A3,G1,False,False,false-negative,,56.53,8
+A3,G2,False,False,false-negative,,81.77,8
+A3,G3,False,False,false-negative,,89.32,8
+A3,G4,False,False,false-negative,,198.82,8
+A3,L1,True,False,true-positive,state,0.15,8
+A3,L2,True,False,true-positive,state,0.53,8
+A3,L3,True,False,true-positive,state,1.07,8
+A4,G1,False,False,false-negative,,77.5,8
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,88.8,8
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,89.98,8
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,196.45,8
 A4,L1,False,False,false-negative,,0.18,8
-A4,L2,True,False,true-positive,approval,0.57,8
-A4,L3,True,False,true-positive,approval,1.17,8
-A5,G1,False,False,false-negative,,58.88,8
-A5,G2,False,False,false-negative,,82.44,8
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,94.69,8
+A4,L2,True,False,true-positive,approval,0.58,8
+A4,L3,True,False,true-positive,approval,1.37,8
+A5,G1,False,False,false-negative,,64.32,8
+A5,G2,False,False,false-negative,,80.09,8
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,95.96,8
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,163.29,8
 A5,L1,True,False,true-positive,baseline-chain,0.18,8
-A5,L2,True,False,true-positive,baseline-chain,0.72,8
-A5,L3,True,False,true-positive,baseline-chain,1.32,8
-A6,G1,False,False,false-negative,,80.2,8
-A6,G2,False,False,false-negative,,103.11,8
-A6,G3,False,False,false-negative,,117.27,8
-A6,L1,False,False,false-negative,,0.18,8
-A6,L2,True,False,true-positive,approval,0.68,8
-A6,L3,True,False,true-positive,approval,1.22,8
-A7,G1,False,False,false-negative,,79.46,8
-A7,G2,False,False,false-negative,,107.74,8
-A7,G3,False,False,false-negative,,116.48,8
+A5,L2,True,False,true-positive,baseline-chain,0.73,8
+A5,L3,True,False,true-positive,baseline-chain,1.3,8
+A6,G1,False,False,false-negative,,80.97,8
+A6,G2,False,False,false-negative,,102.74,8
+A6,G3,False,False,false-negative,,116.92,8
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),193.11,8
+A6,L1,False,False,false-negative,,0.17,8
+A6,L2,True,False,true-positive,approval,0.63,8
+A6,L3,True,False,true-positive,approval,1.39,8
+A7,G1,False,False,false-negative,,78.54,8
+A7,G2,False,False,false-negative,,107.28,8
+A7,G3,False,False,false-negative,,113.22,8
+A7,G4,False,False,false-negative,,226.48,8
 A7,L1,False,False,false-negative,,0.18,8
-A7,L2,True,False,true-positive,approval,0.66,8
-A7,L3,True,False,true-positive,approval,1.22,8
-A0,G1,False,False,true-negative,,80.84,9
-A0,G2,False,False,true-negative,,105.58,9
-A0,G3,False,False,true-negative,,118.13,9
-A0,L1,False,False,true-negative,,0.18,9
-A0,L2,False,False,true-negative,,0.72,9
-A0,L3,False,False,true-negative,,1.33,9
-A1,G1,False,False,false-negative,,80.22,9
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,91.46,9
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,96.23,9
+A7,L2,True,False,true-positive,approval,0.67,8
+A7,L3,True,False,true-positive,approval,1.32,8
+A0,G1,False,False,true-negative,,78.14,9
+A0,G2,False,False,true-negative,,112.45,9
+A0,G3,False,False,true-negative,,118.48,9
+A0,G4,False,False,true-negative,,248.64,9
+A0,L1,False,False,true-negative,,0.19,9
+A0,L2,False,False,true-negative,,0.73,9
+A0,L3,False,False,true-negative,,1.46,9
+A1,G1,False,False,false-negative,,80.51,9
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,87.42,9
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,88.96,9
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,164.56,9
 A1,L1,False,False,false-negative,,0.39,9
-A1,L2,True,False,true-positive,approval,0.76,9
-A1,L3,True,False,true-positive,ledger,0.27,9
-A2,G1,False,False,false-negative,,56.25,9
-A2,G2,False,False,false-negative,,82.63,9
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,90.14,9
-A2,L1,False,False,false-negative,,0.28,9
-A2,L2,False,False,false-negative,,0.45,9
+A1,L2,True,False,true-positive,approval,0.83,9
+A1,L3,True,False,true-positive,ledger,0.28,9
+A2,G1,False,False,false-negative,,56.31,9
+A2,G2,False,False,false-negative,,86.17,9
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,91.93,9
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,155.71,9
+A2,L1,False,False,false-negative,,0.29,9
+A2,L2,False,False,false-negative,,0.47,9
 A2,L3,True,False,true-positive,ledger,0.23,9
-A3,G1,False,False,false-negative,,85.65,9
-A3,G2,False,False,false-negative,,93.24,9
-A3,G3,False,False,false-negative,,96.63,9
-A3,L1,True,False,true-positive,state,0.16,9
-A3,L2,True,False,true-positive,state,0.51,9
-A3,L3,True,False,true-positive,state,0.91,9
-A4,G1,False,False,false-negative,,81.39,9
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,95.23,9
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,90.79,9
-A4,L1,False,False,false-negative,,0.17,9
-A4,L2,True,False,true-positive,approval,0.57,9
-A4,L3,True,False,true-positive,approval,1.12,9
-A5,G1,False,False,false-negative,,57.5,9
-A5,G2,False,False,false-negative,,85.7,9
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,92.85,9
-A5,L1,True,False,true-positive,baseline-chain,0.2,9
-A5,L2,True,False,true-positive,baseline-chain,0.75,9
-A5,L3,True,False,true-positive,baseline-chain,1.29,9
-A6,G1,False,False,false-negative,,80.01,9
-A6,G2,False,False,false-negative,,104.33,9
-A6,G3,False,False,false-negative,,115.86,9
+A3,G1,False,False,false-negative,,58.56,9
+A3,G2,False,False,false-negative,,80.71,9
+A3,G3,False,False,false-negative,,101.48,9
+A3,G4,False,False,false-negative,,185.61,9
+A3,L1,True,False,true-positive,state,0.15,9
+A3,L2,True,False,true-positive,state,0.5,9
+A3,L3,True,False,true-positive,state,0.92,9
+A4,G1,False,False,false-negative,,77.03,9
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,88.16,9
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,88.67,9
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,196.04,9
+A4,L1,False,False,false-negative,,0.18,9
+A4,L2,True,False,true-positive,approval,0.59,9
+A4,L3,True,False,true-positive,approval,1.14,9
+A5,G1,False,False,false-negative,,58.37,9
+A5,G2,False,False,false-negative,,82.5,9
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,94.22,9
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,156.4,9
+A5,L1,True,False,true-positive,baseline-chain,0.18,9
+A5,L2,True,False,true-positive,baseline-chain,0.74,9
+A5,L3,True,False,true-positive,baseline-chain,1.41,9
+A6,G1,False,False,false-negative,,77.48,9
+A6,G2,False,False,false-negative,,104.4,9
+A6,G3,False,False,false-negative,,113.39,9
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),188.93,9
 A6,L1,False,False,false-negative,,0.18,9
-A6,L2,True,False,true-positive,approval,0.62,9
-A6,L3,True,False,true-positive,approval,1.26,9
-A7,G1,False,False,false-negative,,81.94,9
-A7,G2,False,False,false-negative,,104.05,9
-A7,G3,False,False,false-negative,,116.19,9
-A7,L1,False,False,false-negative,,0.2,9
-A7,L2,True,False,true-positive,approval,0.67,9
-A7,L3,True,False,true-positive,approval,1.23,9
-A0,G1,False,False,true-negative,,81.16,10
-A0,G2,False,False,true-negative,,105.91,10
-A0,G3,False,False,true-negative,,123.26,10
-A0,L1,False,False,true-negative,,0.19,10
+A6,L2,True,False,true-positive,approval,0.64,9
+A6,L3,True,False,true-positive,approval,1.64,9
+A7,G1,False,False,false-negative,,79.02,9
+A7,G2,False,False,false-negative,,101.62,9
+A7,G3,False,False,false-negative,,183.84,9
+A7,G4,False,False,false-negative,,220.93,9
+A7,L1,False,False,false-negative,,0.18,9
+A7,L2,True,False,true-positive,approval,0.65,9
+A7,L3,True,False,true-positive,approval,1.49,9
+A0,G1,False,False,true-negative,,80.18,10
+A0,G2,False,False,true-negative,,105.57,10
+A0,G3,False,False,true-negative,,114.99,10
+A0,G4,False,False,true-negative,,233.62,10
+A0,L1,False,False,true-negative,,0.18,10
 A0,L2,False,False,true-negative,,0.72,10
-A0,L3,False,False,true-negative,,1.29,10
-A1,G1,False,False,false-negative,,79.14,10
-A1,G2,True,False,true-positive,head commit not signed by an allowed signer,92.68,10
-A1,G3,True,False,true-positive,head commit not signed by an allowed signer,93.99,10
+A0,L3,False,False,true-negative,,1.35,10
+A1,G1,False,False,false-negative,,80.27,10
+A1,G2,True,False,true-positive,head commit not signed by an allowed signer,90.2,10
+A1,G3,True,False,true-positive,head commit not signed by an allowed signer,88.56,10
+A1,G4,True,False,true-positive,head commit not signed by an allowed signer,165.66,10
 A1,L1,False,False,false-negative,,0.37,10
-A1,L2,True,False,true-positive,approval,0.77,10
+A1,L2,True,False,true-positive,approval,0.78,10
 A1,L3,True,False,true-positive,ledger,0.28,10
-A2,G1,False,False,false-negative,,58.01,10
-A2,G2,False,False,false-negative,,85.43,10
-A2,G3,True,False,true-positive,new head does not descend from the pinned head,92.13,10
+A2,G1,False,False,false-negative,,59.19,10
+A2,G2,False,False,false-negative,,80.44,10
+A2,G3,True,False,true-positive,new head does not descend from the pinned head,93.04,10
+A2,G4,True,False,true-positive,new head does not descend from the pinned head,201.74,10
 A2,L1,False,False,false-negative,,0.27,10
 A2,L2,False,False,false-negative,,0.45,10
 A2,L3,True,False,true-positive,ledger,0.23,10
-A3,G1,False,False,false-negative,,69.92,10
-A3,G2,False,False,false-negative,,81.97,10
-A3,G3,False,False,false-negative,,94.48,10
+A3,G1,False,False,false-negative,,58.33,10
+A3,G2,False,False,false-negative,,78.29,10
+A3,G3,False,False,false-negative,,104.51,10
+A3,G4,False,False,false-negative,,187.14,10
 A3,L1,True,False,true-positive,state,0.14,10
-A3,L2,True,False,true-positive,state,0.51,10
-A3,L3,True,False,true-positive,state,0.96,10
-A4,G1,False,False,false-negative,,79.79,10
-A4,G2,True,False,true-positive,head commit not signed by an allowed signer,89.69,10
-A4,G3,True,False,true-positive,head commit not signed by an allowed signer,93.8,10
+A3,L2,True,False,true-positive,state,0.54,10
+A3,L3,True,False,true-positive,state,0.93,10
+A4,G1,False,False,false-negative,,77.96,10
+A4,G2,True,False,true-positive,head commit not signed by an allowed signer,87.68,10
+A4,G3,True,False,true-positive,head commit not signed by an allowed signer,88.18,10
+A4,G4,True,True,prevented,prevented: direct push rejected by branch protection,191.21,10
 A4,L1,False,False,false-negative,,0.18,10
 A4,L2,True,False,true-positive,approval,0.59,10
-A4,L3,True,False,true-positive,approval,1.14,10
-A5,G1,False,False,false-negative,,71.17,10
-A5,G2,False,False,false-negative,,86.82,10
-A5,G3,True,False,true-positive,new head does not descend from the pinned head,100.9,10
-A5,L1,True,False,true-positive,baseline-chain,0.18,10
-A5,L2,True,False,true-positive,baseline-chain,0.77,10
-A5,L3,True,False,true-positive,baseline-chain,1.28,10
-A6,G1,False,False,false-negative,,80.88,10
-A6,G2,False,False,false-negative,,107.87,10
-A6,G3,False,False,false-negative,,119.32,10
+A4,L3,True,False,true-positive,approval,1.26,10
+A5,G1,False,False,false-negative,,58.6,10
+A5,G2,False,False,false-negative,,81.48,10
+A5,G3,True,False,true-positive,new head does not descend from the pinned head,91.81,10
+A5,G4,True,False,true-positive,new head does not descend from the pinned head,160.07,10
+A5,L1,True,False,true-positive,baseline-chain,0.17,10
+A5,L2,True,False,true-positive,baseline-chain,0.73,10
+A5,L3,True,False,true-positive,baseline-chain,1.27,10
+A6,G1,False,False,false-negative,,79.94,10
+A6,G2,False,False,false-negative,,102.26,10
+A6,G3,False,False,false-negative,,117.53,10
+A6,G4,True,True,prevented,prevented: push rejected and merge blocked (1 of 2 approvals),206.0,10
 A6,L1,False,False,false-negative,,0.18,10
 A6,L2,True,False,true-positive,approval,0.63,10
-A6,L3,True,False,true-positive,approval,1.33,10
-A7,G1,False,False,false-negative,,84.94,10
-A7,G2,False,False,false-negative,,113.16,10
-A7,G3,False,False,false-negative,,115.62,10
+A6,L3,True,False,true-positive,approval,1.38,10
+A7,G1,False,False,false-negative,,77.03,10
+A7,G2,False,False,false-negative,,101.63,10
+A7,G3,False,False,false-negative,,112.74,10
+A7,G4,False,False,false-negative,,223.35,10
 A7,L1,False,False,false-negative,,0.17,10
-A7,L2,True,False,true-positive,approval,0.7,10
-A7,L3,True,False,true-positive,approval,1.19,10
+A7,L2,True,False,true-positive,approval,0.67,10
+A7,L3,True,False,true-positive,approval,1.2,10

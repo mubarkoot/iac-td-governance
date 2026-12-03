@@ -200,7 +200,8 @@ class Gitea:
                                                              "must_change_password": False})
             name = "tdgov-" + secrets.token_hex(4)
             r = self.s.post(f"{self.url}/api/v1/users/{u}/tokens", auth=(u, pw), timeout=30,
-                            json={"name": name, "scopes": ["write:repository", "read:user"]})
+                            json={"name": name, "scopes": ["write:repository", "write:issue",
+                                                          "read:organization", "read:user"]})
             r.raise_for_status()
             self.tokens[u] = r.json()["sha1"]
         if self.api("GET", "/orgs/infra", ok=None).status_code == 404:
@@ -266,6 +267,10 @@ class GiteaWorld(GitWorld):
         self.commit(msg, content, signer="dave")
         sh("git", "push", "-q", "--force", "origin", f"{branch}:{branch}", cwd=self.dev)
         sh("git", "checkout", "-q", "main", cwd=self.dev)
+        for _ in range(100):  # Gitea indexes pushed branches asynchronously
+            if self.g.api("GET", f"/repos/infra/{self.repo}/branches/{branch}", who="dave", ok=None).status_code == 200:
+                break
+            time.sleep(0.1)
         pr = self.g.api("POST", f"/repos/infra/{self.repo}/pulls", who="dave",
                         json={"head": branch, "base": "main", "title": msg}).json()
         return pr["number"]
@@ -279,15 +284,27 @@ class GiteaWorld(GitWorld):
                        json={"event": "APPROVED", "body": "lgtm"})
 
     def merge(self, n) -> bool:
-        r = self.g.api("POST", f"/repos/infra/{self.repo}/pulls/{n}/merge", who="dave", ok=None,
-                       json={"Do": "fast-forward-only"})
-        return r.status_code in (200, 204)
+        for _ in range(60):  # wait while Gitea is still computing mergeability asynchronously
+            pr = self.g.api("GET", f"/repos/infra/{self.repo}/pulls/{n}", who="dave").json()
+            if pr.get("mergeable") or pr.get("state") != "open":
+                break
+            time.sleep(0.25)
+        for _ in range(20):
+            r = self.g.api("POST", f"/repos/infra/{self.repo}/pulls/{n}/merge", who="dave", ok=None,
+                           json={"Do": "fast-forward-only"})
+            if r.status_code in (200, 204):
+                return True
+            if "approv" in r.text.lower() or "review" in r.text.lower():
+                return False  # refused by the review policy
+            time.sleep(0.25)
+        self.last_merge_error = f"{r.status_code} {r.text[:200]}"
+        return False
 
     def change_via_pr(self, msg, content, approvers=("alice", "bob")):
         n = self.open_pr("change-" + msg.replace(" ", "-"), msg, content)
         for who in approvers:
             self.approve(n, who)
-        assert self.merge(n), "legitimate merge failed"
+        assert self.merge(n), f"legitimate merge failed: {getattr(self, 'last_merge_error', '')}"
         sh("git", "fetch", "-q", "origin", "main", cwd=self.dev)
         sh("git", "reset", "-q", "--hard", "origin/main", cwd=self.dev)
 
