@@ -1,4 +1,4 @@
-"""Figures 2-4 of the paper (vector PDF + 300-dpi PNG). Usage: python docs/figures/make_figures.py docs/figures"""
+"""Figures 2-5 of the paper (vector PDF + 300-dpi PNG). Usage: python docs/figures/make_figures.py docs/figures"""
 import sys
 import matplotlib
 matplotlib.use("Agg")
@@ -160,7 +160,7 @@ def fig2():
         ax.text(132.2, y + 2.4, n, ha="left", va="center", fontsize=7.5, weight="bold", color=P, zorder=5)
         ax.text(155.4, y + 2.4, br, ha="right", va="center", fontsize=6.7, color="#555", zorder=5)
     box(ax, 131, 31, 25.5, 11.2, "prov", None,
-        ["RBAC API tokens", "pipeline: write (sole writer)", "auditor: read-only", "engineers: read-only"],
+        ["RBAC API tokens", "pipeline: sole writer; also refresh", "auditor: read-only (VM scan)", "engineers: read-only"],
         lsize=7.1, fc="white", dashed=True)
     group(ax, 129, 3, 29.5, 23.5, "ext", "Operations")
     box(ax, 131, 15, 25.5, 6.8, "ext", None, ["Scheduler", "cron / systemd timer"], lsize=7.5, fc="white")
@@ -189,7 +189,7 @@ def fig2():
         label(ax, cx[name], 28.3, lab, size=6.4, color=O)
     arrow(ax, [(121, 41), (131, 41)], color=P, lw=1.1, dashed=True)
     badge(ax, 125, 43.4, 4, color=P)
-    label(ax, 126, 37.6, "read-only", size=6.3, color=P, bg=False)
+    label(ax, 126, 37.6, "refresh + scan", size=6.3, color=P, bg=False)
     arrow(ax, [(131, 18.4), (127.5, 18.4), (127.5, 37), (121, 37)], color="#606060", lw=0.9)
     label(ax, 127.5, 27, "trigger", size=6.4)
     arrow(ax, [(121, 34.5), (125, 34.5), (125, 9), (131, 9)], color="#606060", lw=0.9)
@@ -208,7 +208,7 @@ def fig3():
     box(ax, 21, 37, 14, 10, "prov", "Load balancer", ["tdgov-lb", "HAProxy"], tsize=8.2, lsize=7.2, fc="white")
     box(ax, 44, 45, 14, 8, "prov", "App server 1", ["tdgov-app-1"], tsize=8.2, lsize=7.2, fc="white")
     box(ax, 44, 31, 14, 8, "prov", "App server 2", ["tdgov-app-2"], tsize=8.2, lsize=7.2, fc="white")
-    box(ax, 67, 35, 30, 13.5, "prov", "PostgreSQL 16", ["tdgov-db, port 6432", "(5432 rejected by policy)", "credentials from Vault"],
+    box(ax, 67, 35, 30, 13.5, "prov", "PostgreSQL 16", ["tdgov-db, port 6432", "(5432 rejected by policy)", "credentials from secrets manager"],
         tsize=8.4, lsize=7.2, fc="white")
     for bx, lab in [(39.5, "vmbr0\nfront end"), (62.5, "vmbr1\nprivate")]:
         ax.plot([bx, bx], [30.5, 54.2], color=P, lw=3.0, solid_capstyle="round", zorder=2)
@@ -303,7 +303,7 @@ def fig4():
     arrow(ax, [(dx + r, dy), (74, dy)], lw=1.0)
     ax.text(dx + r + 1, dy + 0.8, "yes", fontsize=7, color=G, weight="bold", zorder=6)
     box(ax, 74, 2.5, 37, 19, "prov", "2  Does the deployment match it?",
-        ["refresh-only plan: attribute drift (D1),", "      resource deletion (D2)",
+        ["refresh-only plan: attribute drift (D1) and", "      deletion (D2), as read back by the provider",
          "plan: approved configuration vs. state",
          "API scan: unmanaged VMs in the blueprint's", "      identifier range (D3)",
          "in-guest drift (D4): not visible"], tsize=8.4, lsize=7.0, fc="white", align="left")
@@ -324,5 +324,41 @@ def fig4():
     save(fig, "fig4_workflow")
 
 
-fig2(); fig3(); fig4()
+def fig5():
+    data = [("Infrastructure debt", 3, 0), ("Versioning debt", 3, 0), ("Environment debt", 3, 0),
+            ("Documentation debt", 3, 0), ("Requirements debt", 2, 1), ("Architecture debt", 2, 1),
+            ("Design debt", 2, 1), ("People debt", 2, 1), ("Test debt", 2, 1),
+            ("Security debt", 1, 2), ("Maintenance debt", 1, 2)]
+    tiers = ["Most\naddressed", "Partly\naddressed", "Least\naddressed"]
+    BAR = "#2F5597"
+    fig = plt.figure(figsize=(5.8, 3.5))  # inserted at this exact width, so text prints at its point size
+    ax = fig.add_axes([0.255, 0.135, 0.585, 0.835])
+    ys, y = [], 0.0
+    for i, (_, v, t) in enumerate(data):
+        if i and t != data[i - 1][2]:
+            y += 0.6
+        ys.append(y); y += 1.0
+    for (name, v, t), yy in zip(data, ys):
+        ax.barh(yy, v, height=0.62, color=BAR, zorder=3)
+        ax.text(v + 0.12, yy, str(v), va="center", ha="left", fontsize=9, color=INK, zorder=4)
+    ax.set_yticks(ys); ax.set_yticklabels([d[0] for d in data], fontsize=9)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 8); ax.set_xticks(range(0, 9))
+    ax.set_xlabel("Participants who considered the type addressed (of 8)", fontsize=9, labelpad=5)
+    ax.tick_params(axis="x", labelsize=8.5, length=0, pad=3); ax.tick_params(axis="y", length=0)
+    ax.grid(axis="x", color="#DDDDDD", lw=0.6, zorder=0)
+    for sp in ("top", "right", "left"):
+        ax.spines[sp].set_visible(False)
+    ax.spines["bottom"].set_color("#999999")
+    for t, name in enumerate(tiers):
+        tys = [yy for (_, _, tt), yy in zip(data, ys) if tt == t]
+        lo, hi = min(tys) - 0.35, max(tys) + 0.35
+        ax.plot([8.25, 8.4, 8.4, 8.25], [lo, lo, hi, hi], color="#777777", lw=0.8, clip_on=False)
+        ax.text(8.55, (lo + hi) / 2, name, va="center", ha="left", fontsize=8.5, color="#444444", clip_on=False)
+    fig.savefig(f"{OUT}/fig5_votes.png", dpi=600)
+    fig.savefig(f"{OUT}/fig5_votes.pdf")
+    plt.close(fig)
+
+
+fig2(); fig3(); fig4(); fig5()
 print("ok")
