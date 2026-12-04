@@ -26,3 +26,6 @@ tdgov,3,S7-unmanaged-vm,D3,unmanaged_vm,unmanaged,detected,True,False,58.7,1,1.3
 tdgov,3,S9-vm-deleted,D2,delete_vm,drift,detected,True,False,251.9,1,1.201,1.416,96744,drift+divergence,True,699,704,
 tdgov,3,S6-extra-disk,D1,add_disk,drift,missed,False,False,,,1.303,1.365,96744,none,True,704,708,
 tdgov,3,S5-firewall-disabled,D1,nic,drift,detected,True,False,3.3,1,1.51,1.41,96744,drift+divergence,True,708,711,
+tdgov,3,S8-guest-config-change,D4,guest_exec,none,true-negative,False,False,,,1.333,1.378,96744,none,True,711,714,
+tdgov,3,C0-control,none,control,none,true-negative,False,False,,,1.295,1.385,96744,none,True,714,717,
+tdgov,3,S3-tag-removed,D1,config,drift,detected,True,False,116.5,1,1.44,1.429,96744,drift+divergence,True,717,720,

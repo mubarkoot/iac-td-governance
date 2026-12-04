@@ -11,6 +11,7 @@ mechanisms rather than tooling differences.
 
 from __future__ import annotations
 
+import os
 import resource
 import shutil
 import tempfile
@@ -32,6 +33,9 @@ def refresh_only_audit(cfg, terraform_cls=Terraform) -> AuditResult:
     try:
         shutil.copytree(cfg.resolve(cfg.blueprint_dir), tmp / "bp")
         wd = tmp / "bp"
+        lock = os.environ.get("TDGOV_T1_LOCKFILE")  # pin provider versions like the tdgov audit's working copy
+        if lock and not (wd / ".terraform.lock.hcl").exists():
+            shutil.copy(lock, wd / ".terraform.lock.hcl")
         _copy_tfvars(cfg, wd)
         secrets = secrets_mod.resolve(cfg)
         tf = terraform_cls(wd, cfg.terraform_bin, env=secrets_mod.as_tf_env(secrets))
