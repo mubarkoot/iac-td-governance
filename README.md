@@ -47,7 +47,7 @@ through signed multi-stakeholder approval, and deployed through a unidirectional
 | D2 resource deletion | VM deleted out of band | refresh-only plan / plan | Exp. 1 (S9) |
 | D3 unmanaged resource | VM created in the blueprint's ID range | Proxmox API scan | Exp. 1 (S7) |
 | D4 in-guest drift | PostgreSQL port changed inside the guest | not covered (documented blind spot) | Exp. 1 (S8) |
-| D5 baseline tampering | history rewrite, rollback, state edit, forged approval, replay | `tdgov/integrity.py` | Exp. 2 (A1–A6) |
+| D5 baseline tampering | history rewrite, rollback, state edit, forged approval, replay, admin-supplied approval | `tdgov/integrity.py` | Exp. 2 (A1–A7) |
 
 Policy rules (`policies/main.rego`):
 
@@ -113,11 +113,13 @@ See [`experiments/README.md`](experiments/README.md).
   firewall disabled, extra disk, unmanaged VM, guest-level change, VM deleted, control) injected out of band through
   the Proxmox API at random times relative to the audit schedule, for tdgov and a refresh-only baseline. Reports
   detection rate, detection latency, false-positive rate, audit overhead and recovery. The run reported in the paper
-  (nested Proxmox VE 9.3.1 lab, see [`deploy/lab/`](deploy/lab/README.md)) is in `results/lab/`.
+  (nested Proxmox VE 9.3.1 lab, see [`deploy/lab/`](deploy/lab/README.md)) is in `results/lab/`; replications at 60 s and 300 s audit intervals are in `results/lab/intervals/`.
 * **Scalability**: audit overhead versus blueprint size (10 to 400 resources) without a cloud provider.
-* **Tampering experiment** (reported in the paper, Table 4): six attacks on the desired state (A1–A6) plus a control, against Git with
-  protected branches, signed commits, and a pinned head, and three ledger configurations (two ablations). Runs
-  locally with no cloud provider. Results of the run reported in the paper are in `results/paper/`.
+* **Tampering experiment** (reported in the paper, Table 4): seven attacks on the desired state (A1–A7) plus a control, against Git with
+  protected branches, signed commits, and a pinned head (G1–G3), Git on a self-hosted Gitea server with platform-enforced
+  review (G4), and three ledger configurations (two ablations), 560 trials. G1–G3 and L1–L3 run locally with no cloud
+  provider; G4 needs a local Gitea (see [`docs/REPRODUCE.md`](docs/REPRODUCE.md)). Results of the run reported in the
+  paper are in `results/paper/`.
 
 ## Detection scope and limitations
 

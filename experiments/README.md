@@ -59,7 +59,7 @@ python -m experiments.tampering.run_tampering --overhead --reps 5 --sizes 10 50 
 
 Each trial builds a fresh world with approved baselines v1 and v2 and a recorded IaC state, executes one attack,
 and asks one verifier whether the desired state can be trusted. Git worlds use real repositories with SSH commit
-signing (`ssh-keygen`, Git ≥ 2.34). See the module docstring for the verifiers (G1–G3, L1–L3) and attacks (A0–A6).
+signing (`ssh-keygen`, Git ≥ 2.34). See the module docstring for the verifiers (G1–G4, L1–L3) and attacks (A0–A7); G4 needs a local Gitea server (`docs/REPRODUCE.md`).
 The outcome of each verifier is mostly fixed by its design. The experiment makes these properties executable,
 reproducible and falsifiable, and the ablations L1/L2 show what each mechanism contributes.
 
