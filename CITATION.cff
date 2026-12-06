@@ -20,7 +20,7 @@ authors:
     affiliation: Seoul National University
 preferred-citation:
   type: article
-  title: "Governing Infrastructure Drift as Technical Debt: A Tamper-Evident, Compliance-by-Design Approach and Its Empirical Evaluation"
+  title: "Governing Infrastructure Drift as Technical Debt: Design and Evaluation of a Verifiable Compliance-by-Design Approach"
   authors:
     - family-names: Mubarkoot
       given-names: Mohammed
