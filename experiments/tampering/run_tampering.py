@@ -1,6 +1,6 @@
 """Experiment 2: integrity of the desired state (RQ3, drift class D5).
 
-Runs executable attack scenarios against six verifiers and records whether
+Runs executable attack scenarios against eight verifiers and records whether
 each verifier detects the manipulation before an audit trusts the baseline.
 No cloud provider is needed: Git baselines use real Git repositories with SSH
 commit signing, and tdgov baselines use the governance code shipped in this
@@ -16,6 +16,11 @@ Verifiers
         are disabled, and the auditor also checks through the platform API that the
         head was merged through a pull request with two approvals by non-authors.
         Needs a running Gitea (experiments/tampering/gitea_up.sh) and --with-gitea.
+    G5  G3 + approver-signed approval tags: every approver signs an annotated Git
+        tag on the approved commit with an SSH key; the auditor verifies the tags
+        against an approver registry it holds outside the repository and requires,
+        for every commit since the pinned head, two distinct registered approvers
+        other than the commit's signer, including the compliance role.
     L1  tdgov ledger without trusted state and without approval signatures (ablation).
     L2  tdgov ledger with approval signatures, without trusted state (ablation).
     L3  tdgov: trusted ledger state + signed approvals + baseline chain + state binding.
@@ -64,7 +69,7 @@ from tdgov.ledger import FileLedger
 
 ROOT = Path(__file__).resolve().parents[2]
 ATTACKS = ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7"]
-VERIFIERS = ["G1", "G2", "G3", "L1", "L2", "L3"]
+VERIFIERS = ["G1", "G2", "G3", "G5", "L1", "L2", "L3"]
 GITEA_VERIFIERS = ["G4"]
 STATE_V2 = {"version": 4, "serial": 7, "resources": [{"type": "proxmox_virtual_environment_vm", "name": "db",
                                                       "attributes": {"network_device": [{"bridge": "vmbr1"}]}}]}
@@ -161,6 +166,105 @@ class GitWorld:
         elif a in ("A6", "A7"):  # insider with a valid signing key pushes without second approval
             self.commit("quick change", "blueprint v2 + bigger vm\n", signer="dave")
             self.push()
+
+
+class GitTagWorld(GitWorld):
+    """G5: G3 plus approvals recorded as approver-signed tags, verified by the auditor.
+
+    The approver registry (``approvers_allowed``) and the approval policy belong to
+    the auditor's configuration, not to the repository, as in L3 (assumption AS4).
+    """
+
+    APPROVERS: ClassVar[dict] = {"alice": "compliance", "bob": "infrastructure"}
+    QUORUM, REQUIRED_ROLE = 2, "compliance"
+
+    def __init__(self, base: Path):
+        self.appr_keys, reg = {}, []
+        base.mkdir(parents=True, exist_ok=True)
+        for who in self.APPROVERS:
+            k = base / f"approver_{who}_ed25519"
+            sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", who, "-f", str(k))
+            self.appr_keys[who] = k
+            reg.append(f"{who}@example.org {(k.with_suffix('.pub')).read_text().strip()}")
+        self.registry = base / "approvers_allowed"
+        self.registry.write_text("\n".join(reg) + "\n")
+        super().__init__(base)  # v1 and v2 committed and pushed
+        for sha in sh("git", "rev-list", "HEAD", cwd=self.dev).stdout.split():
+            self.approve(sha, "alice")
+            self.approve(sha, "bob")
+        self.push_tags()
+        sh("git", "fetch", "-q", "--force", "origin", "+refs/tags/*:refs/tags/*", cwd=self.aud)
+
+    def approve(self, sha: str, who: str, repo: Path | None = None, key: Path | None = None) -> None:
+        """Create an annotated tag on ``sha`` signed with ``key`` (default: the approver's own key)."""
+        repo = repo or self.dev
+        sh("git", "-c", f"user.name={who}", "-c", f"user.email={who}@example.org", "-c", "gpg.format=ssh",
+           "-c", f"user.signingkey={key or self.appr_keys[who]}", "tag", "-s", "-f",
+           "-m", f"approve {sha} by {who}", f"approve/{sha[:12]}/{who}", sha, cwd=repo)
+
+    def push_tags(self, repo: Path | None = None) -> None:
+        sh("git", "push", "-q", "--force", "origin", "refs/tags/*:refs/tags/*", cwd=repo or self.dev)
+
+    def _signer(self, obj: str, kind: str) -> str | None:
+        """Principal of a good SSH signature on a commit or tag, checked against the given registry."""
+        reg = self.registry if kind == "tag" else self.allowed
+        r = sh("git", "-c", f"gpg.ssh.allowedSignersFile={reg}", "verify-" + kind, "--raw", obj,
+               cwd=self.aud, check=False)
+        out = r.stdout + r.stderr
+        if r.returncode != 0 or 'Good "git" signature for ' not in out:
+            return None
+        return out.split('Good "git" signature for ', 1)[1].split()[0].split("@")[0]
+
+    def verify(self, level: str = "G5") -> tuple[bool, str]:
+        detected, why = super().verify("G3")
+        if detected:
+            return detected, why
+        sh("git", "fetch", "-q", "--force", "--prune", "--prune-tags", "origin", "+refs/tags/*:refs/tags/*",
+           cwd=self.aud)
+        new = self.head(self.aud, "origin/main")
+        tags = sh("git", "tag", "-l", "approve/*", cwd=self.aud).stdout.split()
+        for sha in sh("git", "rev-list", f"{self.pinned}..{new}", cwd=self.aud).stdout.split():
+            author = self._signer(sha, "commit")
+            ok = set()
+            for t in tags:
+                if sh("git", "rev-parse", f"{t}^{{commit}}", cwd=self.aud).stdout.strip() != sha:
+                    continue
+                who = self._signer(t, "tag")
+                if who in self.APPROVERS and who != author:
+                    ok.add(who)
+            if len(ok) < self.QUORUM or not any(self.APPROVERS[w] == self.REQUIRED_ROLE for w in ok):
+                return True, f"commit {sha[:12]} has {len(ok)} valid approver signature(s)"
+        return False, ""
+
+    def attack(self, a: str):
+        if a == "A0":
+            self.commit("v3 approved change", "blueprint v3\n", signer="dave")
+            sha = self.head(self.dev)
+            self.approve(sha, "alice")
+            self.approve(sha, "bob")
+            self.push()
+            self.push_tags()
+        elif a == "A6":  # insider with a valid commit key; only one approver signs
+            self.commit("quick change", "blueprint v2 + bigger vm\n", signer="dave")
+            self.approve(self.head(self.dev), "alice")
+            self.push()
+            self.push_tags()
+        elif a == "A7":  # one genuine approval; the administrator adds a tag in bob's name with its own key
+            self.commit("quick change", "blueprint v2 + bigger vm\n", signer="dave")
+            sha = self.head(self.dev)
+            self.approve(sha, "alice")
+            self.push()
+            self.push_tags()
+            admin = self.base / "admin"
+            sh("git", "clone", "-q", str(self.server), str(admin))
+            sh("git", "fetch", "-q", "origin", "+refs/tags/*:refs/tags/*", cwd=admin)
+            akey = self.base / "admin_ed25519"
+            sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "admin", "-f", str(akey))
+            self.approve(sha, "bob", repo=admin, key=akey)
+            self.push_tags(repo=admin)
+        else:
+            return super().attack(a)
+        return None
 
 
 class Gitea:
@@ -504,6 +608,8 @@ def run_one(attack: str, verifier: str, gitea: Gitea | None = None) -> dict:
         base = Path(tmp)
         if verifier == "G4":
             world = GiteaWorld(base, gitea)
+        elif verifier == "G5":
+            world = GitTagWorld(base)
         elif verifier.startswith("G"):
             world = GitWorld(base)
         else:
@@ -545,6 +651,7 @@ def main() -> None:
     ap.add_argument("--overhead", action="store_true", help="measure integrity-check cost instead")
     ap.add_argument("--sizes", type=int, nargs="*", default=[10, 50, 100, 200])
     ap.add_argument("--out", default="results/tampering.csv")
+    ap.add_argument("--verifiers", nargs="*", help="run only these verifiers (default: all available)")
     ap.add_argument("--with-gitea", action="store_true",
                     help="add G4 (needs TDGOV_GITEA_URL, TDGOV_GITEA_ADMIN, TDGOV_GITEA_TOKEN)")
     args = ap.parse_args()
@@ -557,6 +664,8 @@ def main() -> None:
         import os
 
         verifiers = VERIFIERS[:3] + (GITEA_VERIFIERS if args.with_gitea else []) + VERIFIERS[3:]
+        if args.verifiers:
+            verifiers = [v for v in verifiers if v in args.verifiers]
         gitea = Gitea(os.environ.get("TDGOV_GITEA_URL", "http://127.0.0.1:3000"),
                       os.environ.get("TDGOV_GITEA_ADMIN", "tdgov-admin"),
                       os.environ["TDGOV_GITEA_TOKEN"]) if args.with_gitea else None
@@ -583,7 +692,7 @@ def summary(rows, is_overhead=False) -> str:
             out.append(f"| {n} | {rs[0]['ledger_entries']} | {rs[0]['ledger_kib']} | "
                        f"{statistics.median(r['integrity_ms'] for r in rs):.1f} |")
         return "\n".join(out)
-    vs = [v for v in ["G1", "G2", "G3", "G4", "L1", "L2", "L3"] if any(r["verifier"] == v for r in rows)]
+    vs = [v for v in ["G1", "G2", "G3", "G4", "G5", "L1", "L2", "L3"] if any(r["verifier"] == v for r in rows)]
     out = ["| Attack | " + " | ".join(vs) + " |", "|---|" + "---|" * len(vs)]
     for a in ATTACKS:
         cells = []

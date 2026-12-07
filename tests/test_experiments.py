@@ -71,3 +71,18 @@ def test_refresh_only_baseline(cfg):
 
     res = refresh_only_audit(cfg, terraform_cls=FakeTF)
     assert res.status == "drift" and res.unmanaged == [] and res.integrity == []
+
+
+def test_g5_signed_approval_tags():
+    """G5 detects every attack on approvals and history, but not an edited IaC state (A3)."""
+    import shutil
+
+    import pytest
+
+    from experiments.tampering.run_tampering import run_one
+
+    if shutil.which("ssh-keygen") is None:
+        pytest.skip("ssh-keygen not available")
+    outcomes = {a: run_one(a, "G5")["outcome"] for a in ("A0", "A3", "A6", "A7")}
+    assert outcomes == {"A0": "true-negative", "A3": "false-negative",
+                        "A6": "true-positive", "A7": "true-positive"}

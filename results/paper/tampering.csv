@@ -559,3 +559,83 @@ A7,G4,False,False,false-negative,,223.35,10
 A7,L1,False,False,false-negative,,0.17,10
 A7,L2,True,False,true-positive,approval,0.67,10
 A7,L3,True,False,true-positive,approval,1.2,10
+A0,G5,False,False,true-negative,,358.4,1
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,102.81,1
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,102.49,1
+A3,G5,False,False,false-negative,,183.75,1
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,96.95,1
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,106.82,1
+A6,G5,True,False,true-positive,commit ab060915252d has 1 valid approver signature(s),333.7,1
+A7,G5,True,False,true-positive,commit e1e537f5609a has 1 valid approver signature(s),361.58,1
+A0,G5,False,False,true-negative,,367.98,2
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,101.22,2
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,104.16,2
+A3,G5,False,False,false-negative,,195.25,2
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,99.97,2
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,101.49,2
+A6,G5,True,False,true-positive,commit 61298e4dd1a0 has 1 valid approver signature(s),329.71,2
+A7,G5,True,False,true-positive,commit f4e0bddd7dbb has 1 valid approver signature(s),368.26,2
+A0,G5,False,False,true-negative,,366.55,3
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,97.62,3
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,99.15,3
+A3,G5,False,False,false-negative,,199.39,3
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,98.47,3
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,104.25,3
+A6,G5,True,False,true-positive,commit 5928481b307e has 1 valid approver signature(s),346.13,3
+A7,G5,True,False,true-positive,commit 8e320b4e48d6 has 1 valid approver signature(s),354.47,3
+A0,G5,False,False,true-negative,,364.68,4
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,99.7,4
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,101.47,4
+A3,G5,False,False,false-negative,,181.43,4
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,99.8,4
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,102.69,4
+A6,G5,True,False,true-positive,commit dc15ce69e5d8 has 1 valid approver signature(s),319.95,4
+A7,G5,True,False,true-positive,commit 622695419c9a has 1 valid approver signature(s),356.47,4
+A0,G5,False,False,true-negative,,358.1,5
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,99.52,5
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,98.95,5
+A3,G5,False,False,false-negative,,185.21,5
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,101.1,5
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,102.74,5
+A6,G5,True,False,true-positive,commit 99e633afc54b has 1 valid approver signature(s),356.61,5
+A7,G5,True,False,true-positive,commit 9ba8651530f1 has 1 valid approver signature(s),367.8,5
+A0,G5,False,False,true-negative,,365.41,6
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,101.14,6
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,108.9,6
+A3,G5,False,False,false-negative,,191.41,6
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,103.96,6
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,101.28,6
+A6,G5,True,False,true-positive,commit 21032d9439a1 has 1 valid approver signature(s),335.41,6
+A7,G5,True,False,true-positive,commit 6e6fe98c1ae4 has 1 valid approver signature(s),368.02,6
+A0,G5,False,False,true-negative,,381.01,7
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,99.9,7
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,99.77,7
+A3,G5,False,False,false-negative,,187.52,7
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,100.83,7
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,99.1,7
+A6,G5,True,False,true-positive,commit 02c9a506ebe5 has 1 valid approver signature(s),323.4,7
+A7,G5,True,False,true-positive,commit 7eaae8c09350 has 1 valid approver signature(s),360.73,7
+A0,G5,False,False,true-negative,,370.57,8
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,244.22,8
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,93.49,8
+A3,G5,False,False,false-negative,,171.2,8
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,93.88,8
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,91.42,8
+A6,G5,True,False,true-positive,commit 8306fe0b96bb has 1 valid approver signature(s),303.37,8
+A7,G5,True,False,true-positive,commit 04a06d9801bc has 1 valid approver signature(s),340.39,8
+A0,G5,False,False,true-negative,,339.29,9
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,93.7,9
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,102.82,9
+A3,G5,False,False,false-negative,,200.76,9
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,145.49,9
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,111.12,9
+A6,G5,True,False,true-positive,commit af8cc26be46e has 1 valid approver signature(s),371.82,9
+A7,G5,True,False,true-positive,commit 5c45a8739360 has 1 valid approver signature(s),405.24,9
+A0,G5,False,False,true-negative,,397.42,10
+A1,G5,True,False,true-positive,head commit not signed by an allowed signer,120.71,10
+A2,G5,True,False,true-positive,new head does not descend from the pinned head,143.52,10
+A3,G5,False,False,false-negative,,207.26,10
+A4,G5,True,False,true-positive,head commit not signed by an allowed signer,102.88,10
+A5,G5,True,False,true-positive,new head does not descend from the pinned head,103.09,10
+A6,G5,True,False,true-positive,commit a72fd271ec8c has 1 valid approver signature(s),379.71,10
+A7,G5,True,False,true-positive,commit 6c5845bd8af4 has 1 valid approver signature(s),399.61,10

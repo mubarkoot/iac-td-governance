@@ -117,7 +117,8 @@ See [`experiments/README.md`](experiments/README.md).
 * **Scalability**: audit overhead versus blueprint size (10 to 400 resources) without a cloud provider.
 * **Tampering experiment** (reported in the paper, Table 4): seven attacks on the desired state (A1–A7) plus a control, against Git with
   protected branches, signed commits, and a pinned head (G1–G3), Git on a self-hosted Gitea server with platform-enforced
-  review (G4), and three ledger configurations (two ablations), 560 trials. G1–G3 and L1–L3 run locally with no cloud
+  review (G4), Git with approver-signed approval tags verified against an external approver registry (G5), and three
+  ledger configurations (two ablations), 640 trials. G1–G3, G5 and L1–L3 run locally with no cloud
   provider; G4 needs a local Gitea (see [`docs/REPRODUCE.md`](docs/REPRODUCE.md)). Results of the run reported in the
   paper are in `results/paper/`.
 

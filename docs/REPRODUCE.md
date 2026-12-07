@@ -3,7 +3,7 @@
 | Result in the paper | Needs | Command | Time |
 |---|---|---|---|
 | Unit tests (36) | Python 3.10+ | `make test` | seconds |
-| Table 4, G1–G3 and L1–L3, attacks A0–A7 | Python, Git ≥ 2.34 | `make tampering` | ~2 min |
+| Table 4, G1–G3, G5 and L1–L3, attacks A0–A7 | Python, Git ≥ 2.34 | `make tampering` | ~2 min |
 | Table 4, G4 (platform-enforced review) | plus a local Gitea | `make tampering-gitea` | ~25 min |
 | Integrity-check scalability (10–400 baselines) | Python | `make overhead` | ~5 min |
 | Tables 5 and 6 from the recorded lab runs | Python | `make lab-tables` | seconds |
