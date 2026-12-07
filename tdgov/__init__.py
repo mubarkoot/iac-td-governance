@@ -1,8 +1,8 @@
 """tdgov: compliance-by-design governance of Infrastructure as Code.
 
-Reference implementation accompanying the article "Toward Sustainable
-Software Engineering: A Framework for Resilient Infrastructure Delivery and
-Technical Debt Prevention" (Mubarkoot, Mellaoui, Altmann, Egger).
+Reference implementation accompanying the article "From Drift to Decision:
+Verifiable Governance of Infrastructure Technical Debt" (Mubarkoot, Mellaoui,
+Altmann, Egger).
 
 Framework steps (Fig. 1 of the paper) and the modules that realise them:
 

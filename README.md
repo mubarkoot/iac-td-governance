@@ -2,7 +2,7 @@
 
 Reference implementation and replication package for the article
 
-> Mubarkoot, M., Mellaoui, W., Altmann, J., & Egger, B. *Governing Infrastructure Drift as Technical Debt: A Tamper-Evident, Compliance-by-Design Approach and Its Empirical Evaluation.* (under review)
+> Mubarkoot, M., Mellaoui, W., Altmann, J., & Egger, B. *From Drift to Decision: Verifiable Governance of Infrastructure Technical Debt.* (under review)
 
 Configuration drift is a form of infrastructure technical debt: an undocumented deviation of the deployed
 infrastructure from its approved specification is expedient when made and raises the cost of every later change.
