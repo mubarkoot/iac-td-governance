@@ -15,4 +15,4 @@ Framework steps (Fig. 1 of the paper) and the modules that realise them:
     Step 7  deployment pipeline           -> tdgov.pipeline.deploy
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
